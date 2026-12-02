@@ -10,9 +10,9 @@ pub struct DataSource {
 }
 
 impl DataSource {
-    pub fn new() -> Arc<Self> {
+    pub fn new(year: usize) -> Arc<Self> {
         Arc::new(Self {
-            year: 2026,
+            year,
             cookie: OnceCell::new(),
             cache: Mutex::new(BTreeMap::new()),
         })

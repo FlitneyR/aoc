@@ -1,8 +1,7 @@
+use tokio::task::JoinHandle;
 use crate::data_source::DataSource;
 
 mod data_source;
-mod day1;
-mod day2;
 
 macro_rules! run {
     ($data_source:ident, $day:ident, $part:ident) => { {
@@ -22,13 +21,11 @@ macro_rules! run {
 async fn main() -> anyhow::Result<()> {
     let start = std::time::Instant::now();
 
-    let data_source = DataSource::new();
-    let mut handles = Vec::new();
+    let data_source = DataSource::new(2026);
+    let mut handles = Vec::<JoinHandle<anyhow::Result<()>>>::new();
 
-    handles.push(run!(data_source, day1, part1));
-    handles.push(run!(data_source, day1, part2));
-    handles.push(run!(data_source, day2, part1));
-    handles.push(run!(data_source, day2, part2));
+    // example:
+    // handles.push(run!(data_source, day1, part1));
 
     for handle in handles {
         handle.await??;
