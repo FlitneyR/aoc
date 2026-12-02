@@ -1,9 +1,10 @@
+use std::collections::BTreeMap;
 use anyhow::anyhow;
 
 pub struct DataSource {
     year: usize,
     cookie: Option<String>,
-    // todo!("Add an in-memory cache");
+    cache: BTreeMap<usize, String>,
 }
 
 impl DataSource {
@@ -11,6 +12,7 @@ impl DataSource {
         Self {
             year: 2026,
             cookie: None,
+            cache: BTreeMap::new(),
         }
     }
 
@@ -55,12 +57,17 @@ impl DataSource {
     }
 
     pub async fn fetch_data(&mut self, day: usize) -> anyhow::Result<String> {
+        if let Some(text) = self.cache.get(&day) {
+            return Ok(text.clone());
+        }
+
         // eprintln!("Fetching data for day {day}");
 
         let cache_file_path = format!("./data_cache/{}/{day}/input.txt", self.year);
         let cache_file_path = std::path::Path::new(&cache_file_path);
 
         if let Ok(text) = tokio::fs::read_to_string(&cache_file_path).await {
+            self.cache.insert(day, text.clone());
             // eprintln!("Day {day} cache file found");
             return Ok(text);
         }
@@ -90,6 +97,7 @@ impl DataSource {
 
         // eprintln!("Cached response for day {day}");
         tokio::fs::write(&cache_file_path, &response).await?;
+        self.cache.insert(day, response.clone());
         Ok(response)
     }
 }
