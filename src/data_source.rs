@@ -48,8 +48,8 @@ impl DataSource {
                 } else {
                     println!("Session cookie couldn't be found");
                     println!("This may be because you haven't logged into adventofcode.com recently");
-                    println!("You may need to login with a different browser e.g. Chrome");
-                    println!("Please login and try again, or enter your session cookie here:");
+                    println!("Or you may need to login with a different browser");
+                    println!("Please log in and try again, or enter your session cookie here:");
                     let mut cookie_text = String::new();
                     std::io::stdin().read_line(&mut cookie_text)?;
                     Ok(cookie_text)
