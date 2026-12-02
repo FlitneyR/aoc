@@ -3,13 +3,14 @@ use anyhow::anyhow;
 pub struct DataSource {
     year: usize,
     cookie: Option<String>,
+    // todo!("Add an in-memory cache");
 }
 
 impl DataSource {
-    pub const fn new() -> Self {
+    pub fn new() -> Self {
         Self {
             year: 2026,
-            cookie: None
+            cookie: None,
         }
     }
 
@@ -59,7 +60,7 @@ impl DataSource {
         let cache_file_path = format!("./data_cache/{}/{day}/input.txt", self.year);
         let cache_file_path = std::path::Path::new(&cache_file_path);
 
-        if let Ok(text) = std::fs::read_to_string(&cache_file_path) {
+        if let Ok(text) = tokio::fs::read_to_string(&cache_file_path).await {
             // eprintln!("Day {day} cache file found");
             return Ok(text);
         }
@@ -84,11 +85,11 @@ impl DataSource {
         let response = response.text().await?;
 
         if let Some(parent) = cache_file_path.parent() {
-            std::fs::create_dir_all(parent)?;
+            tokio::fs::create_dir_all(parent).await?;
         }
 
         // eprintln!("Cached response for day {day}");
-        std::fs::write(&cache_file_path, &response)?;
+        tokio::fs::write(&cache_file_path, &response).await?;
         Ok(response)
     }
 }

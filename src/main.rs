@@ -1,15 +1,13 @@
-use std::cell::RefCell;
 use crate::data_source::DataSource;
 
-mod day1;
 mod data_source;
-
-const DATA_SOURCE: RefCell<DataSource> = RefCell::new(DataSource::new());
+mod day1;
+mod day2;
 
 macro_rules! run {
-    ($day:ident, $part:ident) => { {
+    ($data_source:ident, $day:ident, $part:ident) => { {
         let start = std::time::Instant::now();
-        let result = $day::$part(&DATA_SOURCE.get_mut().fetch_data($day::INDEX).await?).await?;
+        let result = $day::$part(&$data_source.fetch_data($day::INDEX).await?)?;
         let duration = start.elapsed();
         println!("{} {}: {} ({duration:?})", stringify!($day), stringify!($part), result);
     } };
@@ -17,8 +15,12 @@ macro_rules! run {
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    run!(day1, part1);
-    run!(day1, part2);
+    let mut data_source = DataSource::new();
+
+    run!(data_source, day1, part1);
+    run!(data_source, day1, part2);
+    run!(data_source, day2, part1);
+    run!(data_source, day2, part2);
 
     Ok(())
 }
