@@ -16,6 +16,7 @@ pub enum Array2DConstructionError {
     },
 }
 
+#[allow(unused)]
 impl<T> Array2D<T> {
     pub fn new(width: usize, height: usize) -> Self
     where T: Default {
