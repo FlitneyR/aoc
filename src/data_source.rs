@@ -1,12 +1,25 @@
 use std::collections::BTreeMap;
 use std::sync::{Mutex, Arc};
 use tokio::sync::OnceCell;
-use anyhow::anyhow;
+use anyhow::{anyhow, Context};
+use thiserror::Error;
 
 pub struct DataSource {
     year: usize,
     cookie: OnceCell<String>,
     cache: Mutex<BTreeMap<usize, Arc<OnceCell<String>>>>,
+}
+
+#[derive(Debug, Error)]
+pub enum Error {
+    #[error("Network error: {0}")]
+    NetworkError(#[from] reqwest::Error),
+    #[error("Bad response: {status_code}: {response}")]
+    BadResponse { status_code: reqwest::StatusCode, response: String },
+    #[error("IO Error: {0}")]
+    IOError(#[from] std::io::Error),
+    #[error(transparent)]
+    Unexpected(#[from] anyhow::Error),
 }
 
 impl DataSource {
@@ -58,7 +71,7 @@ impl DataSource {
             .await
     }
 
-    pub async fn fetch_data(&self, day: usize) -> anyhow::Result<String> {
+    pub async fn fetch_data(&self, day: usize) -> Result<String, Error> {
         {
             self.cache
                 .lock()
@@ -79,7 +92,9 @@ impl DataSource {
                 }
 
                 eprintln!("Sending request for day {day}");
-                let url = format!("https://adventofcode.com/{}/day/{day}/input", self.year).parse()?;
+                let url = format!("https://adventofcode.com/{}/day/{day}/input", self.year)
+                    .parse()
+                    .context("Failed to parse URL")?;
 
                 let cookie_jar = reqwest::cookie::Jar::default();
                 cookie_jar.add_cookie_str(&format!("session={}", self.load_cookie().await?), &url);
@@ -92,16 +107,22 @@ impl DataSource {
                     .await?;
 
                 if response.status() != reqwest::StatusCode::OK {
-                    return Err(anyhow!("Failed to fetch data"));
+                    return Err(Error::BadResponse {
+                        status_code: response.status(),
+                        response: response.text().await?,
+                    });
                 }
 
                 let response = response.text().await?;
 
                 if let Some(parent) = cache_file_path.parent() {
-                    tokio::fs::create_dir_all(parent).await?;
+                    tokio::fs::create_dir_all(parent).await
+                        .context("Failed to create cache directory")?;
                 }
 
-                tokio::fs::write(&cache_file_path, &response).await?;
+                tokio::fs::write(&cache_file_path, &response).await
+                    .context("Failed to write cache file")?;
+
                 eprintln!("Cached response for day {day}");
                 Ok(response)
             }).await

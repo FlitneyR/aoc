@@ -2,6 +2,7 @@ use tokio::task::JoinHandle;
 use crate::data_source::DataSource;
 
 mod data_source;
+mod common;
 
 macro_rules! run {
     ($data_source:ident, $day:ident, $part:ident) => { {

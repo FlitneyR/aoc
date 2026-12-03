@@ -1,10 +1,11 @@
 [package]
-name = "aoc2026"
+name = "aoc"
 version = "0.1.0"
 edition = "2024"
 
 [dependencies]
 anyhow = "1.0.105"
 cookie-scoop = "0.2.0"
+thiserror = "2.0.21"
 reqwest = { version = "0.13.5", features = ["cookies"] }
 tokio = { version = "1.54.1", features = ["rt", "rt-multi-thread", "macros"] }
