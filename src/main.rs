@@ -1,3 +1,4 @@
+use std::sync::Arc;
 use crate::data_source::DataSource;
 
 mod data_source;
@@ -24,7 +25,7 @@ macro_rules! run {
 async fn main() -> anyhow::Result<()> {
     let start = std::time::Instant::now();
 
-    let data_source = DataSource::new();
+    let data_source = Arc::new(DataSource::new());
     let mut handles = Vec::new();
 
     handles.push(run!(data_source, day1, part1));

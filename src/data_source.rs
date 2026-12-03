@@ -23,12 +23,12 @@ pub enum Error {
 }
 
 impl DataSource {
-    pub fn new() -> Arc<Self> {
-        Arc::new(Self {
+    pub fn new() -> Self {
+        Self {
             year: 2026,
             cookie: OnceCell::new(),
             cache: Mutex::new(BTreeMap::new()),
-        })
+        }
     }
 
     async fn load_cookie(&self) -> anyhow::Result<&String> {
