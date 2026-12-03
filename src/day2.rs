@@ -62,11 +62,11 @@ impl Waypoint {
     }
 }
 
-pub fn part1(data: &String) -> anyhow::Result<usize> {
+pub fn part1(input: &str) -> anyhow::Result<usize> {
     let mut total_distance = 0usize;
     let mut current_waypoint = Waypoint::default();
 
-    for instruction in data.lines().next().ok_or(anyhow!("No program provided"))?.chars() {
+    for instruction in input.lines().next().ok_or(anyhow!("No program provided"))?.chars() {
         let next_waypoint = Waypoint::try_from(instruction)?;
         total_distance += current_waypoint.distance_to(&next_waypoint);
         current_waypoint = next_waypoint;
@@ -75,12 +75,12 @@ pub fn part1(data: &String) -> anyhow::Result<usize> {
     Ok(total_distance)
 }
 
-pub fn part2(data: &String) -> anyhow::Result<usize> {
+pub fn part2(input: &str) -> anyhow::Result<usize> {
     let mut total_distance = 0usize;
     let mut current_waypoint = Waypoint::default();
     let mut instruction_counts = [0usize; ALL_WAYPOINTS.len()];
 
-    for instruction in data.lines().next().ok_or(anyhow!("No program provided"))?.chars() {
+    for instruction in input.lines().next().ok_or(anyhow!("No program provided"))?.chars() {
         let instruction = Waypoint::try_from(instruction)?;
         instruction_counts[instruction as usize] += 1;
     }

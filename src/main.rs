@@ -3,6 +3,8 @@ use crate::data_source::DataSource;
 mod data_source;
 mod day1;
 mod day2;
+mod day3;
+mod common;
 
 macro_rules! run {
     ($data_source:ident, $day:ident, $part:ident) => { {
@@ -29,6 +31,8 @@ async fn main() -> anyhow::Result<()> {
     handles.push(run!(data_source, day1, part2));
     handles.push(run!(data_source, day2, part1));
     handles.push(run!(data_source, day2, part2));
+    handles.push(run!(data_source, day3, part1));
+    handles.push(run!(data_source, day3, part2));
 
     for handle in handles {
         handle.await??;
