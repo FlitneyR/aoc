@@ -1,3 +1,4 @@
+use tokio::task::JoinHandle;
 use std::sync::Arc;
 use crate::data_source::DataSource;
 
@@ -25,8 +26,8 @@ macro_rules! run {
 async fn main() -> anyhow::Result<()> {
     let start = std::time::Instant::now();
 
-    let data_source = Arc::new(DataSource::new());
-    let mut handles = Vec::new();
+    let data_source = Arc::new(DataSource::new(2026));
+    let mut handles = Vec::<JoinHandle<anyhow::Result<()>>>::new();
 
     handles.push(run!(data_source, day1, part1));
     handles.push(run!(data_source, day1, part2));
