@@ -5,6 +5,7 @@ use crate::data_source::DataSource;
 
 mod data_source;
 mod common;
+
 mod day1;
 mod day2;
 mod day3;
@@ -17,7 +18,7 @@ async fn main() -> anyhow::Result<()> {
     let data_source = Arc::new(DataSource::new(2026));
     let mut handles = Vec::<JoinHandle<anyhow::Result<()>>>::new();
 
-    let solutions = [
+    let solutions: &[SolutionWrapper] = &[
         solution!(day1::part1),
         solution!(day1::part2),
         solution!(day2::part1),
