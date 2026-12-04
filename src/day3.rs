@@ -2,7 +2,9 @@ use std::ops::{Deref, DerefMut};
 use std::str::FromStr;
 use thiserror::Error;
 use crate::common::{Array2D, Array2DConstructionError};
-pub const INDEX: usize = 3;
+use crate::declare_day;
+
+declare_day!(3);
 
 struct Table(Array2D<bool>);
 

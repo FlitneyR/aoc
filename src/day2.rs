@@ -1,6 +1,7 @@
 use anyhow::anyhow;
+use crate::declare_day;
 
-pub const INDEX: usize = 2;
+declare_day!(2);
 
 #[derive(Debug, Copy, Clone, Default)]
 enum Waypoint {

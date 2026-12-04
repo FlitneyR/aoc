@@ -1,7 +1,8 @@
 use std::str::FromStr;
 use thiserror::Error;
+use crate::declare_day;
 
-pub const INDEX: usize = 4;
+declare_day!(4);
 
 #[derive(Debug, Copy, Clone, PartialEq)]
 enum Color {
@@ -16,11 +17,6 @@ enum Color {
 #[derive(Debug, Clone, PartialEq)]
 struct BarCode {
     colors: Vec<Option<Color>>,
-}
-
-#[derive(Debug, Clone)]
-struct PrinterInstructions {
-    colors: Vec<Color>
 }
 
 #[derive(Debug, Error, PartialEq)]

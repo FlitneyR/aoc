@@ -1,4 +1,6 @@
-pub const INDEX: usize = 1;
+use crate::declare_day;
+
+declare_day!(1);
 
 fn get_counts(input: &str) -> anyhow::Result<Vec<(usize, usize)>> {
     let mut counts = std::collections::HashMap::<usize, usize>::new();

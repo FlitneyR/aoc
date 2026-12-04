@@ -1,5 +1,33 @@
 use thiserror::Error;
 
+pub type Solution = fn(&str) -> anyhow::Result<usize>;
+
+#[derive(Debug, Clone, Copy)]
+pub struct SolutionWrapper {
+    pub solution: Solution,
+    pub name: &'static str,
+    pub day_index: usize,
+}
+
+#[macro_export]
+macro_rules! declare_day {
+    ($index:literal) => {
+        #[allow(unused)]
+        pub const DAY_INDEX: usize = $index;
+    };
+}
+
+#[macro_export]
+macro_rules! solution {
+    ($day:ident::$part:ident) => {
+        SolutionWrapper {
+            solution: $day::$part,
+            name: concat!(stringify!($day), "::", stringify!($part)),
+            day_index: $day::DAY_INDEX,
+        }
+    };
+}
+
 pub struct Array2D<T> {
     width: usize,
     height: usize,
