@@ -23,9 +23,9 @@ pub enum Error {
 }
 
 impl DataSource {
-    pub fn new() -> Self {
+    pub fn new(year: usize) -> Self {
         Self {
-            year: 2026,
+            year,
             cookie: OnceCell::new(),
             cache: Mutex::new(BTreeMap::new()),
         }
