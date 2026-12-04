@@ -3,10 +3,10 @@ use std::sync::Arc;
 use crate::data_source::DataSource;
 
 mod data_source;
+mod common;
 mod day1;
 mod day2;
 mod day3;
-mod common;
 mod day4;
 
 macro_rules! run {
