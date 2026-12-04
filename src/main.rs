@@ -7,6 +7,7 @@ mod day1;
 mod day2;
 mod day3;
 mod common;
+mod day4;
 
 macro_rules! run {
     ($data_source:ident, $day:ident, $part:ident) => { {
@@ -35,6 +36,8 @@ async fn main() -> anyhow::Result<()> {
     handles.push(run!(data_source, day2, part2));
     handles.push(run!(data_source, day3, part1));
     handles.push(run!(data_source, day3, part2));
+    handles.push(run!(data_source, day4, part1));
+    handles.push(run!(data_source, day4, part2));
 
     for handle in handles {
         handle.await??;
