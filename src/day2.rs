@@ -105,3 +105,61 @@ pub fn part2(input: &str) -> anyhow::Result<usize> {
 
     Ok(total_distance)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    mod part1 {
+        use super::*;
+        #[test]
+        fn test1() -> anyhow::Result<()> {
+            assert_eq!(part1("obbvb")?, 16);
+            Ok(())
+        }
+
+        #[test]
+        fn test2() -> anyhow::Result<()> {
+            assert_eq!(part1("roygbv")?, 11);
+            Ok(())
+        }
+
+        #[test]
+        fn test3() -> anyhow::Result<()> {
+            assert_eq!(part1("vbgyor")?, 30);
+            Ok(())
+        }
+
+        #[test]
+        fn test4() -> anyhow::Result<()> {
+            assert_eq!(part1("vvvvvv")?, 35);
+            Ok(())
+        }
+    }
+
+    mod part2 {
+        use super::*;
+        #[test]
+        fn test1() -> anyhow::Result<()> {
+            assert_eq!(part2("rybryb")?, 32);
+            Ok(())
+        }
+
+        #[test]
+        fn test2() -> anyhow::Result<()> {
+            assert_eq!(part2("vrvbvg")?, 33);
+            Ok(())
+        }
+
+        #[test]
+        fn test3() -> anyhow::Result<()> {
+            assert_eq!(part2("groovyyoyo")?, 55);
+            Ok(())
+        }
+
+        #[test]
+        fn test4() -> anyhow::Result<()> {
+            assert_eq!(part2("roygbvroygbvroygbv")?, 103);
+            Ok(())
+        }
+    }
+}

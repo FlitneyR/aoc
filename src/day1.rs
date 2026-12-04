@@ -36,3 +36,70 @@ pub fn part2(input: &str) -> anyhow::Result<usize> {
         .map(|(a, _)| a)
         .product())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    mod part1 {
+        use super::*;
+        #[test]
+        fn test1() -> anyhow::Result<()> {
+            assert_eq!(part1("\
+                57\n\
+                57\n\
+                55\n\
+                57\n\
+                76\n\
+                78\n\
+                57\n\
+                45\n\
+                43\n\
+                78\n\
+                43\n\
+                76\n\
+                43\n\
+                78\n\
+                57\n\
+                45\n\
+                57\n\
+                76\n\
+                43\n\
+                43\n\
+                76\n\
+            ")?, 186276);
+
+            Ok(())
+        }
+    }
+
+    mod part2 {
+        use super::*;
+        #[test]
+        fn test1() -> anyhow::Result<()> {
+            assert_eq!(part2("\
+                57\n\
+                57\n\
+                55\n\
+                57\n\
+                76\n\
+                78\n\
+                57\n\
+                45\n\
+                43\n\
+                78\n\
+                43\n\
+                76\n\
+                43\n\
+                78\n\
+                57\n\
+                45\n\
+                57\n\
+                76\n\
+                43\n\
+                43\n\
+                76\n\
+            ")?, 193050);
+            Ok(())
+        }
+    }
+}

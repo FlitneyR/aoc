@@ -253,7 +253,7 @@ mod tests {
 
         #[test]
         fn test1() -> anyhow::Result<()> {
-            let result = part1("\
+            let result = part2("\
                 #...#\n\
                 .....\n\
                 .....\n\
@@ -267,7 +267,7 @@ mod tests {
 
         #[test]
         fn test2() -> anyhow::Result<()> {
-            let result = part1("\
+            let result = part2("\
                 .#...\n\
                 ....#\n\
                 .....\n\
@@ -281,7 +281,7 @@ mod tests {
 
         #[test]
         fn test3() -> anyhow::Result<()> {
-            let result = part1("\
+            let result = part2("\
                 ..#..\n\
                 .....\n\
                 #...#\n\
@@ -295,7 +295,7 @@ mod tests {
 
         #[test]
         fn test4() -> anyhow::Result<()> {
-            let result = part1("\
+            let result = part2("\
                 #.###\n\
                 .##.#\n\
                 ##.##\n\
@@ -309,7 +309,7 @@ mod tests {
 
         #[test]
         fn test5() -> anyhow::Result<()> {
-            let result = part1("\
+            let result = part2("\
                 ....#..\n\
                 .......\n\
                 #......\n\
@@ -325,7 +325,7 @@ mod tests {
 
         #[test]
         fn test6() -> anyhow::Result<()> {
-            let result = part1("\
+            let result = part2("\
                 #.#.#\n\
                 .....\n\
                 #.#.#\n\
@@ -339,7 +339,7 @@ mod tests {
 
         #[test]
         fn test7() -> anyhow::Result<()> {
-            let result = part1("\
+            let result = part2("\
                 #######\n\
                 #######\n\
                 #######\n\
