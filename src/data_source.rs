@@ -101,6 +101,7 @@ impl DataSource {
 
                 let response = reqwest::Client::builder()
                     .cookie_provider(cookie_jar.into())
+                    .user_agent("https://github.com/FlitneyR/aoc/tree/2026 by robert.ogflitney@gmail.com")
                     .build()?
                     .get(url)
                     .send()
