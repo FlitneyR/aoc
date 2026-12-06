@@ -77,6 +77,7 @@ impl Microwave {
         seen_states
     }
 
+    #[allow(unused)]
     pub fn enact_mut(&mut self, instruction: Instruction) {
         if let Some(new_self) = self.enact(instruction) {
             *self = new_self;
@@ -144,54 +145,33 @@ impl FromStr for Instruction {
             return Ok(Instruction::Backspace);
         }
 
-        if let Some(captures) = regex::regex!(r"\[([0-9])\]").captures(s) {
-            let num = captures
-                .get(1)
-                .ok_or(InstructionParseError::Malformed(s.to_string()))?
+        let parse_number = |captures: &regex::Captures, index: usize| -> anyhow::Result<usize> {
+            captures
+                .get(index)
+                .ok_or(InstructionParseError::Malformed(format!("Invalid number: {s}")))?
                 .as_str()
                 .parse::<usize>()
-                .context(format!("Invalid number: {s}"))?;
+                .context(format!("Invalid number: {s}"))
+        };
 
+        if let Some(captures) = regex::regex!(r"\[([0-9])\]").captures(s) {
+            let num = parse_number(&captures, 1)?;
             return Ok(Instruction::Append(num));
         }
 
         if let Some(captures) = regex::regex!(r"\[\*([0-9])\]").captures(s) {
-            let num = captures
-                .get(1)
-                .ok_or(InstructionParseError::Malformed(s.to_string()))?
-                .as_str()
-                .parse::<usize>()
-                .context(format!("Invalid number: {s}"))?;
-
+            let num = parse_number(&captures, 1)?;
             return Ok(Instruction::Multiply(num));
         }
 
         if let Some(captures) = regex::regex!(r"\[/([0-9])\]").captures(s) {
-            let num = captures
-                .get(1)
-                .ok_or(InstructionParseError::Malformed(s.to_string()))?
-                .as_str()
-                .parse::<usize>()
-                .context(format!("Invalid number: {s}"))?;
-
+            let num = parse_number(&captures, 1)?;
             return Ok(Instruction::Divide(num));
         }
 
         if let Some(captures) = regex::regex!(r"\[([0-9])->([0-9])\]").captures(s) {
-            let from = captures
-                .get(1)
-                .ok_or(InstructionParseError::Malformed(s.to_string()))?
-                .as_str()
-                .parse::<usize>()
-                .context(format!("Invalid number: {s}"))?;
-
-            let to = captures
-                .get(2)
-                .ok_or(InstructionParseError::Malformed(s.to_string()))?
-                .as_str()
-                .parse::<usize>()
-                .context(format!("Invalid number: {s}"))?;
-
+            let from = parse_number(&captures, 1)?;
+            let to = parse_number(&captures, 2)?;
             return Ok(Instruction::Replace(from, to));
         }
 
