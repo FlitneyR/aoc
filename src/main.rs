@@ -10,6 +10,7 @@ mod day1;
 mod day2;
 mod day3;
 mod day4;
+mod day5;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -27,6 +28,8 @@ async fn main() -> anyhow::Result<()> {
         solution!(day3::part2),
         solution!(day4::part1),
         solution!(day4::part2),
+        solution!(day5::part1),
+        solution!(day5::part2),
     ];
 
     for solution in solutions.into_iter() {
