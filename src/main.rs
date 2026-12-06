@@ -13,12 +13,18 @@ mod day4;
 mod day5;
 mod day6;
 
+struct SolutionResult {
+    name: &'static str,
+    duration: std::time::Duration,
+    result: anyhow::Result<usize>,
+}
+
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     let start = std::time::Instant::now();
 
     let data_source = Arc::new(DataSource::new(2026));
-    let mut handles = Vec::<JoinHandle<anyhow::Result<()>>>::new();
+    let mut handles = Vec::<JoinHandle<anyhow::Result<SolutionResult>>>::new();
 
     let solutions: &[SolutionWrapper] = &[
         solution!(day1::part1),
@@ -43,19 +49,22 @@ async fn main() -> anyhow::Result<()> {
             let result = (solution.solution)(&input);
             let duration = start.elapsed();
 
-            let result_string = match result {
-                Ok(result) => result.to_string(),
-                Err(error) => error.to_string(),
-            };
-
-            println!("{}: {} ({:?})", solution.name, result_string, duration);
-
-            Ok(())
+            Ok(SolutionResult {
+                name: solution.name,
+                result,
+                duration
+            })
         }))
     }
 
     for handle in handles {
-        handle.await??
+        let result = handle.await??;
+        println!(
+            "{}: {} ({:?})",
+            result.name,
+            match result.result { Ok(result) => result.to_string(), Err(e) => e.to_string() },
+            result.duration
+        );
     }
 
     let duration = start.elapsed();

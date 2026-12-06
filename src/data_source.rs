@@ -81,17 +81,17 @@ impl DataSource {
                 .clone()
         }
             .get_or_try_init(|| async {
-                eprintln!("Fetching data for day {day}");
+                // eprintln!("Fetching data for day {day}");
 
                 let cache_file_path = format!("./data_cache/{}/{day}/input.txt", self.year);
                 let cache_file_path = std::path::Path::new(&cache_file_path);
 
                 if let Ok(text) = tokio::fs::read_to_string(&cache_file_path).await {
-                    eprintln!("Found on-disk cache for day {day}");
+                    // eprintln!("Found on-disk cache for day {day}");
                     return Ok(text);
                 }
 
-                eprintln!("Sending request for day {day}");
+                // eprintln!("Sending request for day {day}");
                 let url = format!("https://adventofcode.com/{}/day/{day}/input", self.year)
                     .parse()
                     .context("Failed to parse URL")?;
@@ -124,7 +124,7 @@ impl DataSource {
                 tokio::fs::write(&cache_file_path, &response).await
                     .context("Failed to write cache file")?;
 
-                eprintln!("Cached response for day {day}");
+                // eprintln!("Cached response for day {day}");
                 Ok(response)
             }).await
             .cloned()
