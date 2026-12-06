@@ -11,6 +11,7 @@ mod day2;
 mod day3;
 mod day4;
 mod day5;
+mod day6;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -30,6 +31,8 @@ async fn main() -> anyhow::Result<()> {
         solution!(day4::part2),
         solution!(day5::part1),
         solution!(day5::part2),
+        solution!(day6::part1),
+        solution!(day6::part2),
     ];
 
     for solution in solutions.into_iter() {
@@ -37,17 +40,22 @@ async fn main() -> anyhow::Result<()> {
         handles.push(tokio::spawn(async move {
             let input = data_source.fetch_data(solution.day_index).await?;
             let start = std::time::Instant::now();
-            let result = (solution.solution)(&input)?;
+            let result = (solution.solution)(&input);
             let duration = start.elapsed();
 
-            println!("{}: {} ({:?})", solution.name, result, duration);
+            let result_string = match result {
+                Ok(result) => result.to_string(),
+                Err(error) => error.to_string(),
+            };
+
+            println!("{}: {} ({:?})", solution.name, result_string, duration);
 
             Ok(())
         }))
     }
 
     for handle in handles {
-        handle.await??;
+        handle.await??
     }
 
     let duration = start.elapsed();
