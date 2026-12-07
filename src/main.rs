@@ -19,7 +19,7 @@ async fn main() -> anyhow::Result<()> {
     let start = std::time::Instant::now();
 
     let data_source = Arc::new(DataSource::new(todo!("Put the current year here")));
-    let mut handles = Vec::<JoinHandle<anyhow::Result<()>>>::new();
+    let mut handles = Vec::<JoinHandle<anyhow::Result<SolutionResult>>>::new();
 
     let solutions: &[SolutionWrapper] = &[
         todo!("Put solutions here, e.g. solution!(day1::part1)")
