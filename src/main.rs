@@ -12,6 +12,7 @@ mod day3;
 mod day4;
 mod day5;
 mod day6;
+mod day7;
 
 struct SolutionResult {
     name: &'static str,
@@ -39,6 +40,8 @@ async fn main() -> anyhow::Result<()> {
         solution!(day5::part2),
         solution!(day6::part1),
         solution!(day6::part2),
+        solution!(day7::part1),
+        solution!(day7::part2),
     ];
 
     for solution in solutions.into_iter() {
