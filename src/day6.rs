@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, LinkedList};
 use std::str::FromStr;
 use anyhow::{anyhow, Context};
 use thiserror::Error;
@@ -54,93 +54,57 @@ fn parse_instructions(input: &str) -> Result<Vec<Instruction>, InstructionParseE
         .collect::<Result<Vec<_>, _>>()
 }
 
-type ConnectionMap = HashMap<LightID, HashSet<LightID>>;
+struct ConnectionMap {
+    connections: HashMap<LightID, HashSet<LightID>>
+}
 
-fn build_connection_map(instructions: &[Instruction]) -> ConnectionMap {
-    let mut all_connections = ConnectionMap::new();
+impl ConnectionMap {
+    fn build(instructions: &[Instruction]) -> Self {
+        let mut connections = HashMap::<LightID, HashSet<LightID>>::new();
 
-    for instruction in instructions {
-        for connection in &instruction.connected_to {
-            all_connections
-                .entry(*connection)
+        for instruction in instructions {
+            for connection in &instruction.connected_to {
+                connections
+                    .entry(*connection)
+                    .or_default()
+                    .insert(instruction.root_light);
+            }
+
+            connections
+                .entry(instruction.root_light)
                 .or_default()
-                .insert(instruction.root_light);
+                .extend(instruction.connected_to.clone());
         }
 
-        all_connections
-            .entry(instruction.root_light)
-            .or_default()
-            .extend(instruction.connected_to.clone());
+        Self { connections }
     }
 
-    all_connections
-}
+    fn find_all_corners(&self) -> Vec<LightID> {
+        self.connections
+            .iter()
+            .filter(|(_, connected_to)| connected_to.len() == 2)
+            .map(|(light, _)| *light)
+            .collect()
+    }
 
-fn find_all_corners(connection_map: &ConnectionMap) -> Vec<LightID> {
-    connection_map
-        .iter()
-        .filter(|(_, connected_to)| connected_to.len() == 2)
-        .map(|(light, _)| *light)
-        .collect()
-}
+    fn find_all_distances_from(&self, from_light: LightID) -> HashMap<LightID, usize> {
+        let mut distances = HashMap::<LightID, usize>::new();
+        let mut next_nodes = LinkedList::<(LightID, usize)>::new();
+        next_nodes.push_back((from_light, 0));
 
-struct ShortestDistanceCache {
-    num_lights: usize,
-    distances: Vec<usize>,
-}
+        while let Some((light, distance)) = next_nodes.pop_front() {
+            if distances.contains_key(&light) {
+                continue;
+            }
 
-impl ShortestDistanceCache {
-    pub fn new(connection_map: &ConnectionMap) -> Self {
-        let num_lights = *connection_map.keys().max().unwrap_or(&0) + 1;
-        let distances = vec![usize::MAX; num_lights * num_lights];
+            distances.insert(light, distance);
 
-        let mut result = Self { num_lights, distances };
-
-        for (light, connected_to) in connection_map {
-            for connected_light in connected_to {
-                *result.get_distance_mut(*light, *connected_light) = 1;
+            for connected_to in &self.connections[&light] {
+                next_nodes.push_back((*connected_to, distance + 1));
             }
         }
 
-        for index in 0..num_lights {
-            *result.get_distance_mut(index, index) = 0;
-        }
-
-        result.calculate();
-
-        result
-    }
-
-    pub fn get_all_distances_from(&self, light_id: LightID) -> &[usize] {
-        &self.distances[self.num_lights * light_id..self.num_lights * (light_id + 1)]
-    }
-
-    fn calculate(&mut self) {
-        for via in 1..self.num_lights {
-            for from in 1..self.num_lights - 1 {
-                for to in from + 1..self.num_lights {
-                    if via == from || via == to { continue }
-
-                    let distance_from = self.get_distance(from, via);
-                    let distance_to = self.get_distance(via, to);
-
-                    if let Some(new_distance) = usize::checked_add(distance_from, distance_to) {
-                        if new_distance < self.get_distance(from, to) {
-                            *self.get_distance_mut(from, to) = new_distance;
-                            *self.get_distance_mut(to, from) = new_distance;
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    pub fn get_distance(&self, from: usize, to: usize) -> usize {
-        self.distances[to + from * self.num_lights]
-    }
-
-    fn get_distance_mut(&mut self, from: usize, to: usize) -> &mut usize {
-        &mut self.distances[to + from * self.num_lights]
+        distances
     }
 }
 
@@ -160,8 +124,7 @@ enum MapDeriveError {
 
 impl Map {
     pub fn derive(connection_map: &ConnectionMap) -> Result<Self, MapDeriveError> {
-        let distance_cache = ShortestDistanceCache::new(connection_map);
-        let num_lights = connection_map.keys().len();
+        let num_lights = connection_map.connections.keys().len();
         let side_length = num_lights.isqrt();
 
         if side_length * side_length != num_lights {
@@ -170,24 +133,26 @@ impl Map {
 
         let mut lights = vec![LightID::MAX; num_lights];
 
-        let corners = find_all_corners(connection_map);
+        let corners = connection_map.find_all_corners();
 
         // corner1 is assumed to be located at (0,0)
         let corner1 = corners[0];
+        let distances1 = connection_map.find_all_distances_from(corner1);
 
         // corner2 is assumed to be located at (sidelength, 0)
         let corner2 =
-            if distance_cache.get_distance(corner1, corners[1]) == side_length - 1 {
+            if distances1[&corners[1]] == side_length - 1 {
                 corners[1]
             } else {
                 corners[2]
             };
 
-        assert_eq!(distance_cache.get_distance(corner1, corner2), side_length - 1);
+        assert_eq!(distances1[&corner2], side_length - 1);
+        let distances2 = connection_map.find_all_distances_from(corner2);
 
-        for light in connection_map.keys().copied() {
-            let distance1 = distance_cache.get_distance(corner1, light);
-            let distance2 = distance_cache.get_distance(corner2, light);
+        for light in connection_map.connections.keys().copied() {
+            let distance1 = distances1[&light];
+            let distance2 = distances2[&light];
 
             // distance1 = y + x
             // distance2 = y + sidelength - 1 - x
@@ -353,14 +318,13 @@ impl Map {
 
 pub fn part1(input: &str) -> anyhow::Result<String> {
     let instructions = parse_instructions(input)?;
-    let connection_map = build_connection_map(&instructions);
-    let distance_cache = ShortestDistanceCache::new(&connection_map);
+    let connection_map = ConnectionMap::build(&instructions);
 
-    let distances_from_corners = find_all_corners(&connection_map).iter()
-        .map(|corner| distance_cache.get_all_distances_from(*corner))
+    let distances_from_corners = connection_map.find_all_corners().iter()
+        .map(|corner| connection_map.find_all_distances_from(*corner))
         .collect::<Vec<_>>();
 
-    for light in 1..distances_from_corners[0].len() {
+    for light in connection_map.connections.keys() {
         if distances_from_corners[0][light] != distances_from_corners[1][light] { continue }
         if distances_from_corners[1][light] != distances_from_corners[2][light] { continue }
         if distances_from_corners[2][light] != distances_from_corners[3][light] { continue }
@@ -373,7 +337,7 @@ pub fn part1(input: &str) -> anyhow::Result<String> {
 
 pub fn part2(input: &str) -> anyhow::Result<String> {
     let instructions = parse_instructions(input)?;
-    let connection_map = build_connection_map(&instructions);
+    let connection_map = ConnectionMap::build(&instructions);
     let mut map = Map::derive(&connection_map)?;
 
     let (new_map, offset) = map.fit_to_constraints(&[(47, 30), (29, 59), (56, 35)])?;
@@ -422,31 +386,9 @@ mod tests {
         }
 
         #[test]
-        fn can_build_connection_map() -> anyhow::Result<()> {
-            let connection_map = build_connection_map(&parse_instructions(EXAMPLE_INPUT)?);
-
-            assert_eq!(
-                connection_map,
-                HashMap::from([
-                    (1, HashSet::from_iter([3, 6, 4])),
-                    (2, HashSet::from_iter([5, 9])),
-                    (3, HashSet::from_iter([1, 8])),
-                    (4, HashSet::from_iter([1, 9])),
-                    (5, HashSet::from_iter([2, 6, 7])),
-                    (6, HashSet::from_iter([1, 5, 8, 9])),
-                    (7, HashSet::from_iter([5, 8])),
-                    (8, HashSet::from_iter([3, 6, 7])),
-                    (9, HashSet::from_iter([2, 4, 6])),
-                ])
-            );
-
-            Ok(())
-        }
-
-        #[test]
         fn can_find_corner() -> anyhow::Result<()> {
-            let connection_map = build_connection_map(&parse_instructions(EXAMPLE_INPUT)?);
-            let corners = find_all_corners(&connection_map);
+            let connection_map = ConnectionMap::build(&parse_instructions(EXAMPLE_INPUT)?);
+            let corners = connection_map.find_all_corners();
 
             assert!(corners.contains(&4));
             assert!(corners.contains(&2));
@@ -458,29 +400,27 @@ mod tests {
 
         #[test]
         fn can_get_distances() -> anyhow::Result<()> {
-            let connection_map = build_connection_map(&parse_instructions(EXAMPLE_INPUT)?);
-            let distance_cache = ShortestDistanceCache::new(&connection_map);
-            let distances = distance_cache.get_all_distances_from(4);
+            let connection_map = ConnectionMap::build(&parse_instructions(EXAMPLE_INPUT)?);
+            let distances = connection_map.find_all_distances_from(4);
 
-            assert_eq!(distances, &[
-                usize::MAX,
-                1,
-                2,
-                2,
-                0,
-                3,
-                2,
-                4,
-                3,
-                1,
-            ]);
+            assert_eq!(distances, HashMap::from([
+                (1,1),
+                (2,2),
+                (3,2),
+                (4,0),
+                (5,3),
+                (6,2),
+                (7,4),
+                (8,3),
+                (9,1),
+            ]));
 
             Ok(())
         }
 
         #[test]
         fn can_derive_light_map() -> anyhow::Result<()> {
-            let connection_map = build_connection_map(&parse_instructions(EXAMPLE_INPUT)?);
+            let connection_map = ConnectionMap::build(&parse_instructions(EXAMPLE_INPUT)?);
             let map = Map::derive(&connection_map)?;
 
             let corner1 = map.get_light((0, 0)).context("Map is empty")?;
@@ -520,7 +460,7 @@ mod tests {
 
         #[test]
         fn test1() -> anyhow::Result<()> {
-            let connection_map = build_connection_map(&parse_instructions(EXAMPLE_INPUT)?);
+            let connection_map = ConnectionMap::build(&parse_instructions(EXAMPLE_INPUT)?);
             let mut map = Map::derive(&connection_map)?;
 
             let (new_map, offset) = map.fit_to_constraints(&[
@@ -539,7 +479,7 @@ mod tests {
 
         #[test]
         fn test2() -> anyhow::Result<()> {
-            let connection_map = build_connection_map(&parse_instructions(EXAMPLE_INPUT)?);
+            let connection_map = ConnectionMap::build(&parse_instructions(EXAMPLE_INPUT)?);
             let mut map = Map::derive(&connection_map)?;
 
             let (new_map, offset) = map.fit_to_constraints(&[
