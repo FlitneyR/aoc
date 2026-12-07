@@ -63,7 +63,7 @@ impl Waypoint {
     }
 }
 
-pub fn part1(input: &str) -> anyhow::Result<usize> {
+pub fn part1(input: &str) -> anyhow::Result<String> {
     let mut total_distance = 0usize;
     let mut current_waypoint = Waypoint::default();
 
@@ -73,10 +73,10 @@ pub fn part1(input: &str) -> anyhow::Result<usize> {
         current_waypoint = next_waypoint;
     }
 
-    Ok(total_distance)
+    Ok(total_distance.to_string())
 }
 
-pub fn part2(input: &str) -> anyhow::Result<usize> {
+pub fn part2(input: &str) -> anyhow::Result<String> {
     let mut total_distance = 0usize;
     let mut current_waypoint = Waypoint::default();
     let mut instruction_counts = [0usize; ALL_WAYPOINTS.len()];
@@ -104,7 +104,7 @@ pub fn part2(input: &str) -> anyhow::Result<usize> {
         instruction_counts[best_instruction as usize] -= 1;
     }
 
-    Ok(total_distance)
+    Ok(total_distance.to_string())
 }
 
 #[cfg(test)]
@@ -114,25 +114,25 @@ mod tests {
         use super::*;
         #[test]
         fn test1() -> anyhow::Result<()> {
-            assert_eq!(part1("obbvb")?, 16);
+            assert_eq!(part1("obbvb")?, "16");
             Ok(())
         }
 
         #[test]
         fn test2() -> anyhow::Result<()> {
-            assert_eq!(part1("roygbv")?, 11);
+            assert_eq!(part1("roygbv")?, "11");
             Ok(())
         }
 
         #[test]
         fn test3() -> anyhow::Result<()> {
-            assert_eq!(part1("vbgyor")?, 30);
+            assert_eq!(part1("vbgyor")?, "30");
             Ok(())
         }
 
         #[test]
         fn test4() -> anyhow::Result<()> {
-            assert_eq!(part1("vvvvvv")?, 35);
+            assert_eq!(part1("vvvvvv")?, "35");
             Ok(())
         }
     }
@@ -141,25 +141,25 @@ mod tests {
         use super::*;
         #[test]
         fn test1() -> anyhow::Result<()> {
-            assert_eq!(part2("rybryb")?, 32);
+            assert_eq!(part2("rybryb")?, "32");
             Ok(())
         }
 
         #[test]
         fn test2() -> anyhow::Result<()> {
-            assert_eq!(part2("vrvbvg")?, 33);
+            assert_eq!(part2("vrvbvg")?, "33");
             Ok(())
         }
 
         #[test]
         fn test3() -> anyhow::Result<()> {
-            assert_eq!(part2("groovyyoyo")?, 55);
+            assert_eq!(part2("groovyyoyo")?, "55");
             Ok(())
         }
 
         #[test]
         fn test4() -> anyhow::Result<()> {
-            assert_eq!(part2("roygbvroygbvroygbv")?, 103);
+            assert_eq!(part2("roygbvroygbvroygbv")?, "103");
             Ok(())
         }
     }

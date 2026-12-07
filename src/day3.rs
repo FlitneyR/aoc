@@ -51,7 +51,7 @@ impl FromStr for Table {
     }
 }
 
-pub fn part1(input: &str) -> anyhow::Result<usize> {
+pub fn part1(input: &str) -> anyhow::Result<String> {
     let table = input.parse::<Table>()?;
     let mut square_count = 0;
 
@@ -73,10 +73,10 @@ pub fn part1(input: &str) -> anyhow::Result<usize> {
         }
     }
 
-    Ok(square_count)
+    Ok(square_count.to_string())
 }
 
-pub fn part2(input: &str) -> anyhow::Result<usize> {
+pub fn part2(input: &str) -> anyhow::Result<String> {
     let table = input.parse::<Table>()?;
     let mut square_count = 0;
 
@@ -99,7 +99,7 @@ pub fn part2(input: &str) -> anyhow::Result<usize> {
         }
     }
 
-    Ok(square_count)
+    Ok(square_count.to_string())
 }
 
 #[cfg(test)]
@@ -118,7 +118,7 @@ mod tests {
                 #...#\n\
             ")?;
 
-            assert_eq!(result, 1);
+            assert_eq!(result, "1");
             Ok(())
         }
 
@@ -132,7 +132,7 @@ mod tests {
                 .....\n\
             ")?;
 
-            assert_eq!(result, 1);
+            assert_eq!(result, "1");
             Ok(())
         }
 
@@ -146,7 +146,7 @@ mod tests {
                 .....\n\
             ")?;
 
-            assert_eq!(result, 1);
+            assert_eq!(result, "1");
             Ok(())
         }
 
@@ -160,7 +160,7 @@ mod tests {
                 .##.#\n\
             ")?;
 
-            assert_eq!(result, 1);
+            assert_eq!(result, "1");
             Ok(())
         }
 
@@ -173,7 +173,7 @@ mod tests {
                 #..#\n\
             ")?;
 
-            assert_eq!(result, 2);
+            assert_eq!(result, "2");
             Ok(())
         }
 
@@ -187,7 +187,7 @@ mod tests {
                 #.#.#\n\
             ")?;
 
-            assert_eq!(result, 2);
+            assert_eq!(result, "2");
             Ok(())
         }
 
@@ -203,7 +203,7 @@ mod tests {
                 ..#...#\n\
             ")?;
 
-            assert_eq!(result, 2);
+            assert_eq!(result, "2");
             Ok(())
         }
 
@@ -217,7 +217,7 @@ mod tests {
                 ..##.\n\
             ")?;
 
-            assert_eq!(result, 2);
+            assert_eq!(result, "2");
             Ok(())
         }
 
@@ -231,7 +231,7 @@ mod tests {
                 #.#.#\n\
             ")?;
 
-            assert_eq!(result, 5);
+            assert_eq!(result, "5");
             Ok(())
         }
 
@@ -245,7 +245,7 @@ mod tests {
                 #####\n\
             ")?;
 
-            assert_eq!(result, 30);
+            assert_eq!(result, "30");
             Ok(())
         }
     }
@@ -263,7 +263,7 @@ mod tests {
                 #...#\n\
             ")?;
 
-            assert_eq!(result, 1);
+            assert_eq!(result, "1");
             Ok(())
         }
 
@@ -277,7 +277,7 @@ mod tests {
                 ...#.\n\
             ")?;
 
-            assert_eq!(result, 1);
+            assert_eq!(result, "1");
             Ok(())
         }
 
@@ -291,7 +291,7 @@ mod tests {
                 ..#..\n\
             ")?;
 
-            assert_eq!(result, 1);
+            assert_eq!(result, "1");
             Ok(())
         }
 
@@ -305,7 +305,7 @@ mod tests {
                 .##.#\n\
             ")?;
 
-            assert_eq!(result, 5);
+            assert_eq!(result, "5");
             Ok(())
         }
 
@@ -321,7 +321,7 @@ mod tests {
                 ..#....\n\
             ")?;
 
-            assert_eq!(result, 1);
+            assert_eq!(result, "1");
             Ok(())
         }
 
@@ -335,7 +335,7 @@ mod tests {
                 #.#.#\n\
             ")?;
 
-            assert_eq!(result, 6);
+            assert_eq!(result, "6");
             Ok(())
         }
 
@@ -351,7 +351,7 @@ mod tests {
                 #######\n\
             ")?;
 
-            assert_eq!(result, 196);
+            assert_eq!(result, "196");
             Ok(())
         }
     }

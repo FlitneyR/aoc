@@ -179,7 +179,7 @@ impl FromStr for Instruction {
     }
 }
 
-pub fn part1(input: &str) -> anyhow::Result<usize> {
+pub fn part1(input: &str) -> anyhow::Result<String> {
     let buttons = input.split(' ')
         .map(Instruction::from_str)
         .collect::<Result<Vec<_>, _>>()?;
@@ -188,12 +188,12 @@ pub fn part1(input: &str) -> anyhow::Result<usize> {
 
     let sum = microwave.find_all_reachable_values_button_limit(3)
         .iter()
-        .sum();
+        .sum::<usize>();
 
-    Ok(sum)
+    Ok(sum.to_string())
 }
 
-pub fn part2(input: &str) -> anyhow::Result<usize> {
+pub fn part2(input: &str) -> anyhow::Result<String> {
     let buttons = input.split(' ')
         .map(Instruction::from_str)
         .collect::<Result<Vec<_>, _>>()?;
@@ -202,9 +202,9 @@ pub fn part2(input: &str) -> anyhow::Result<usize> {
 
     let sum = microwave.find_all_reachable_values_digit_limit(4)
         .iter()
-        .sum();
+        .sum::<usize>();
 
-    Ok(sum)
+    Ok(sum.to_string())
 }
 
 #[cfg(test)]
@@ -370,7 +370,7 @@ mod tests {
         #[test]
         fn test1() -> anyhow::Result<()> {
             let result = part1("[9] [*9] [/2] [1->9] [oct] [bksp]")?;
-            assert_eq!(result, 4268);
+            assert_eq!(result, "4268");
             Ok(())
         }
     }
@@ -381,14 +381,14 @@ mod tests {
         #[test]
         fn test1() -> anyhow::Result<()> {
             let result = part2("[9] [*9] [/2] [1->9] [oct] [bksp]")?;
-            assert_eq!(result, 35332647);
+            assert_eq!(result, "35332647");
             Ok(())
         }
 
         #[test]
         fn test2() -> anyhow::Result<()> {
             let result = part2("[1]")?;
-            assert_eq!(result, 1 + 11 + 111 + 1111);
+            assert_eq!(result, (1 + 11 + 111 + 1111).to_string());
             Ok(())
         }
     }

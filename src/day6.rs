@@ -145,6 +145,7 @@ impl ShortestDistanceCache {
 }
 
 pub fn part1(input: &str) -> anyhow::Result<usize> {
+pub fn part1(input: &str) -> anyhow::Result<String> {
     let instructions = parse_instructions(input)?;
     let connection_map = build_connection_map(&instructions);
     let distance_cache = ShortestDistanceCache::new(&connection_map);
@@ -166,6 +167,7 @@ pub fn part1(input: &str) -> anyhow::Result<usize> {
 
 pub fn part2(input: &str) -> anyhow::Result<usize> {
     Err(anyhow!("Not yet implemented!"))
+pub fn part2(input: &str) -> anyhow::Result<String> {
 }
 
 #[cfg(test)]
@@ -269,7 +271,7 @@ mod tests {
         #[test]
         fn test1() -> anyhow::Result<()> {
             let result = part1(EXAMPLE_INPUT)?;
-            assert_eq!(result, 6);
+            assert_eq!(result, "6");
             Ok(())
         }
     }

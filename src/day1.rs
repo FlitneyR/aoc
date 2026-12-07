@@ -15,7 +15,7 @@ fn get_counts(input: &str) -> anyhow::Result<Vec<(usize, usize)>> {
         .collect())
 }
 
-pub fn part1(input: &str) -> anyhow::Result<usize> {
+pub fn part1(input: &str) -> anyhow::Result<String> {
     let mut counts = get_counts(input)?;
 
     counts.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
@@ -24,10 +24,11 @@ pub fn part1(input: &str) -> anyhow::Result<usize> {
         .iter()
         .take(3)
         .map(|(a, _)| a)
-        .product())
+        .product::<usize>()
+        .to_string())
 }
 
-pub fn part2(input: &str) -> anyhow::Result<usize> {
+pub fn part2(input: &str) -> anyhow::Result<String> {
     let mut counts = get_counts(input)?;
 
     counts.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap().reverse());
@@ -36,7 +37,8 @@ pub fn part2(input: &str) -> anyhow::Result<usize> {
         .iter()
         .take(3)
         .map(|(a, _)| a)
-        .product())
+        .product::<usize>()
+        .to_string())
 }
 
 #[cfg(test)]
@@ -68,7 +70,7 @@ mod tests {
                 43\n\
                 43\n\
                 76\n\
-            ")?, 186276);
+            ")?, "186276");
 
             Ok(())
         }
@@ -100,7 +102,7 @@ mod tests {
                 43\n\
                 43\n\
                 76\n\
-            ")?, 193050);
+            ")?, "193050");
             Ok(())
         }
     }

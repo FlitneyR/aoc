@@ -1,6 +1,6 @@
 use thiserror::Error;
 
-pub type Solution = fn(&str) -> anyhow::Result<usize>;
+pub type Solution = fn(&str) -> anyhow::Result<String>;
 
 #[derive(Debug, Clone, Copy)]
 pub struct SolutionWrapper {

@@ -16,7 +16,7 @@ mod day6;
 struct SolutionResult {
     name: &'static str,
     duration: std::time::Duration,
-    result: anyhow::Result<usize>,
+    result: anyhow::Result<String>,
 }
 
 #[tokio::main]

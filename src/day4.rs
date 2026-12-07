@@ -81,20 +81,20 @@ impl BarCode {
     }
 }
 
-pub fn part1(input: &str) -> anyhow::Result<usize> {
+pub fn part1(input: &str) -> anyhow::Result<String> {
     let mut total_instruction_count = 0;
     for line in input.lines() {
         let barcode = line.parse::<BarCode>()?;
         total_instruction_count += barcode.get_shortest_instructions_length();
     }
-    Ok(total_instruction_count)
+    Ok(total_instruction_count.to_string())
 }
 
-pub fn part2(input: &str) -> anyhow::Result<usize> {
+pub fn part2(input: &str) -> anyhow::Result<String> {
     let very_long_input = input.lines().collect::<String>();
     let barcode = very_long_input.parse::<BarCode>()?;
     let total_instruction_count = barcode.get_shortest_instructions_length();
-    Ok(total_instruction_count)
+    Ok(total_instruction_count.to_string())
 }
 
 #[cfg(test)]
