@@ -8,6 +8,12 @@ mod common;
 
 // todo!("import days here e.g. mod day1; mod day2; etc.")
 
+struct SolutionResult {
+    name: &'static str,
+    duration: std::time::Duration,
+    result: anyhow::Result<String>,
+}
+
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     let start = std::time::Instant::now();
@@ -24,17 +30,25 @@ async fn main() -> anyhow::Result<()> {
         handles.push(tokio::spawn(async move {
             let input = data_source.fetch_data(solution.day_index).await?;
             let start = std::time::Instant::now();
-            let result = (solution.solution)(&input)?;
+            let result = (solution.solution)(&input);
             let duration = start.elapsed();
 
-            println!("{}: {} ({:?})", solution.name, result, duration);
-
-            Ok(())
+            Ok(SolutionResult {
+                name: solution.name,
+                result,
+                duration
+            })
         }))
     }
 
     for handle in handles {
-        handle.await??;
+        let result = handle.await??;
+        println!(
+            "{}: {} ({:?})",
+            result.name,
+            match result.result { Ok(result) => result.to_string(), Err(e) => e.to_string() },
+            result.duration
+        );
     }
 
     let duration = start.elapsed();
