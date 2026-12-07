@@ -116,8 +116,8 @@ impl ShortestDistanceCache {
     }
 
     fn calculate(&mut self) {
-        for via in 0..self.num_lights {
-            for from in 0..self.num_lights - 1 {
+        for via in 1..self.num_lights {
+            for from in 1..self.num_lights - 1 {
                 for to in from + 1..self.num_lights {
                     if via == from || via == to { continue }
 
@@ -144,7 +144,213 @@ impl ShortestDistanceCache {
     }
 }
 
-pub fn part1(input: &str) -> anyhow::Result<usize> {
+#[derive(Debug, Clone)]
+struct Map {
+    side_length: usize,
+    lights: Vec<LightID>,
+}
+
+#[derive(Debug, Error)]
+enum MapDeriveError {
+    #[error("Non-square number of lights: {0}")]
+    NonSquare(usize),
+    #[error("Found the same index for two lights: {0} and {1}")]
+    SameIndex(LightID, LightID),
+}
+
+impl Map {
+    pub fn derive(connection_map: &ConnectionMap) -> Result<Self, MapDeriveError> {
+        let distance_cache = ShortestDistanceCache::new(connection_map);
+        let num_lights = connection_map.keys().len();
+        let side_length = num_lights.isqrt();
+
+        if side_length * side_length != num_lights {
+            Err(MapDeriveError::NonSquare(num_lights))?;
+        }
+
+        let mut lights = vec![LightID::MAX; num_lights];
+
+        let corners = find_all_corners(connection_map);
+
+        // corner1 is assumed to be located at (0,0)
+        let corner1 = corners[0];
+
+        // corner2 is assumed to be located at (sidelength, 0)
+        let corner2 =
+            if distance_cache.get_distance(corner1, corners[1]) == side_length - 1 {
+                corners[1]
+            } else {
+                corners[2]
+            };
+
+        assert_eq!(distance_cache.get_distance(corner1, corner2), side_length - 1);
+
+        for light in connection_map.keys().copied() {
+            let distance1 = distance_cache.get_distance(corner1, light);
+            let distance2 = distance_cache.get_distance(corner2, light);
+
+            // distance1 = y + x
+            // distance2 = y + sidelength - 1 - x
+            // y = distance1 - x
+            // y = distance2 - sidelength + 1 + x
+            // distance1 - x = distance2 - sidelength + 1 + x
+            // distance1 = distance2 - sidelength + 1 + 2 * x
+            // 2 * x = distance1 - distance2 + sidelength - 1
+            // x = (distance1 - distance2 + sidelength - 1) / 2
+            // y = distance1 - x
+            // y = distance1 - (distance1 - distance2 + sidelength - 1) / 2
+
+            let x = (distance1 + side_length - (distance2 + 1)) / 2;
+            let y = distance1 - x;
+
+            let index = x + y * side_length;
+
+            let cell = &mut lights[index];
+            if *cell != LightID::MAX {
+                Err(MapDeriveError::SameIndex(light, *cell))?;
+            }
+
+            *cell = light;
+        }
+
+        Ok(Self { side_length, lights })
+    }
+
+    #[allow(unused)]
+    pub fn get_light(&self, coords: (usize, usize)) -> Option<LightID> {
+        let index = coords.0 + self.side_length * coords.1;
+        self.lights.get(index).copied()
+    }
+
+    pub fn get_light_coords(&self, light: LightID) -> Option<(usize, usize)> {
+        let index = self.lights.iter().position(|&x| x == light)?;
+        let x = index % self.side_length;
+        let y = index / self.side_length;
+
+        Some((x, y))
+    }
+
+    pub fn flip_horizontal(&self) -> Self {
+        let mut lights = self.lights.clone();
+
+        for row in 0..self.side_length {
+            for col in 0..self.side_length {
+                let index_from = col + row * self.side_length;
+                let index_to = (self.side_length - col - 1) + row * self.side_length;
+                lights[index_to] = self.lights[index_from];
+            }
+        }
+
+        Self { side_length: self.side_length, lights }
+    }
+
+    pub fn flip_vertical(&self) -> Self {
+        let mut lights = self.lights.clone();
+
+        for row in 0..self.side_length {
+            for col in 0..self.side_length {
+                let index_from = col + row * self.side_length;
+                let index_to = col + (self.side_length - row - 1) * self.side_length;
+                lights[index_to] = self.lights[index_from];
+            }
+        }
+
+        Self { side_length: self.side_length, lights }
+    }
+
+    #[allow(unused)]
+    pub fn rotate_left(&self) -> Self {
+        let mut lights = self.lights.clone();
+
+        for row in 0..self.side_length {
+            for col in 0..self.side_length {
+                let index_from = col + row * self.side_length;
+                let index_to = (self.side_length - row - 1) + col * self.side_length;
+                lights[index_to] = self.lights[index_from];
+            }
+        }
+
+        Self { side_length: self.side_length, lights }
+    }
+
+    pub fn rotate_right(&self) -> Self {
+        let mut lights = self.lights.clone();
+
+        for row in 0..self.side_length {
+            for col in 0..self.side_length {
+                let index_from = col + row * self.side_length;
+                let index_to = row + (self.side_length - col - 1) * self.side_length;
+                lights[index_to] = self.lights[index_from];
+            }
+        }
+
+        Self { side_length: self.side_length, lights }
+    }
+
+    pub fn fit_to_constraints(&mut self, constraints: &[(isize, isize); 3]) -> anyhow::Result<(Self, (isize, isize))> {
+        let rotate0 = self.clone();
+        let rotate1 = rotate0.rotate_right();
+        let rotate2 = rotate1.rotate_right();
+        let rotate3 = rotate2.rotate_right();
+
+        // lazy evaluations for every transformation of self
+        let transformations: &[&dyn Fn() -> Self] = &[
+            &|| { rotate0.clone() },
+            &|| { rotate0.flip_vertical() },
+            &|| { rotate0.flip_horizontal() },
+            &|| { rotate0.flip_vertical().flip_horizontal() },
+            &|| { rotate1.clone() },
+            &|| { rotate1.flip_vertical() },
+            &|| { rotate1.flip_horizontal() },
+            &|| { rotate1.flip_vertical().flip_horizontal() },
+            &|| { rotate2.clone() },
+            &|| { rotate2.flip_vertical() },
+            &|| { rotate2.flip_horizontal() },
+            &|| { rotate2.flip_vertical().flip_horizontal() },
+            &|| { rotate3.clone() },
+            &|| { rotate3.flip_vertical() },
+            &|| { rotate3.flip_horizontal() },
+            &|| { rotate3.flip_vertical().flip_horizontal() },
+        ];
+
+        for transformation in transformations {
+            let transformation = transformation();
+
+            let current_coords_1 = transformation.get_light_coords(1)
+                .context("Couldn't find light 1")?;
+
+            let current_coords_2 = transformation.get_light_coords(2)
+                .context("Couldn't find light 2")?;
+
+            let current_coords_3 = transformation.get_light_coords(3)
+                .context("Couldn't find light 3")?;
+
+            let offset = (
+                constraints[0].0 - current_coords_1.0 as isize,
+                constraints[0].1 - current_coords_1.1 as isize,
+            );
+
+            let expected_coords_2 = (
+                (constraints[1].0 - offset.0) as usize,
+                (constraints[1].1 - offset.1) as usize,
+            );
+
+            let expected_coords_3 = (
+                (constraints[2].0 - offset.0) as usize,
+                (constraints[2].1 - offset.1) as usize,
+            );
+
+            if current_coords_2 != expected_coords_2 || current_coords_3 != expected_coords_3 {
+                continue
+            }
+
+            return Ok((transformation, offset));
+        }
+
+        Err(anyhow!("Couldn't find a transformation to fit the constraints"))
+    }
+}
+
 pub fn part1(input: &str) -> anyhow::Result<String> {
     let instructions = parse_instructions(input)?;
     let connection_map = build_connection_map(&instructions);
@@ -159,15 +365,23 @@ pub fn part1(input: &str) -> anyhow::Result<String> {
         if distances_from_corners[1][light] != distances_from_corners[2][light] { continue }
         if distances_from_corners[2][light] != distances_from_corners[3][light] { continue }
 
-        return Ok(light);
+        return Ok(light.to_string());
     }
 
     Err(anyhow!("No solution found"))
 }
 
-pub fn part2(input: &str) -> anyhow::Result<usize> {
-    Err(anyhow!("Not yet implemented!"))
 pub fn part2(input: &str) -> anyhow::Result<String> {
+    let instructions = parse_instructions(input)?;
+    let connection_map = build_connection_map(&instructions);
+    let mut map = Map::derive(&connection_map)?;
+
+    let (new_map, offset) = map.fit_to_constraints(&[(47, 30), (29, 59), (56, 35)])?;
+
+    let coords = new_map.get_light_coords(2026)
+        .context("Couldn't find light 2026")?;
+
+    Ok(format!("{},{}", coords.0 as isize + offset.0, coords.1 as isize + offset.1))
 }
 
 #[cfg(test)]
@@ -263,6 +477,31 @@ mod tests {
 
             Ok(())
         }
+
+        #[test]
+        fn can_derive_light_map() -> anyhow::Result<()> {
+            let connection_map = build_connection_map(&parse_instructions(EXAMPLE_INPUT)?);
+            let map = Map::derive(&connection_map)?;
+
+            let corner1 = map.get_light((0, 0)).context("Map is empty")?;
+            let corner2 = map.get_light((2, 0)).context("Map is empty")?;
+
+            let expected = match (corner1, corner2) {
+                (4, 2) => vec![4, 9, 2, 1, 6, 5, 3, 8, 7],
+                (2, 4) => vec![2, 9, 4, 5, 6, 1, 7, 8, 3],
+                (4, 3) => vec![4, 1, 3, 9, 6, 8, 2, 5, 7],
+                (3, 4) => vec![3, 1, 4, 8, 6, 9, 7, 5, 2],
+                (2, 7) => vec![2, 5, 7, 9, 6, 8, 4, 1, 3],
+                (7, 2) => vec![7, 5, 2, 9, 6, 9, 3, 1, 4],
+                (3, 7) => vec![3, 8, 7, 1, 6, 5, 4, 9, 2],
+                (7, 3) => vec![7, 8, 3, 5, 6, 1, 2, 9, 4],
+                other => Err(anyhow!("Failed to parse map correctly, expected 2, 3, 4, or 7 in the top corner, found: {other:?}"))?,
+            };
+
+            assert_eq!(map.lights, expected);
+
+            Ok(())
+        }
     }
 
     mod part1 {
@@ -278,5 +517,41 @@ mod tests {
 
     mod part2 {
         use super::*;
+
+        #[test]
+        fn test1() -> anyhow::Result<()> {
+            let connection_map = build_connection_map(&parse_instructions(EXAMPLE_INPUT)?);
+            let mut map = Map::derive(&connection_map)?;
+
+            let (new_map, offset) = map.fit_to_constraints(&[
+                (11, 20),
+                (10, 22),
+                (12, 20),
+            ])?;
+
+            let light_coords = new_map.get_light_coords(7).context("Couldn't find light 7")?;
+            let offset_light_coords = (light_coords.0 as isize + offset.0, light_coords.1 as isize + offset.1);
+
+            assert_eq!(offset_light_coords, (12, 22));
+
+            Ok(())
+        }
+
+        #[test]
+        fn test2() -> anyhow::Result<()> {
+            let connection_map = build_connection_map(&parse_instructions(EXAMPLE_INPUT)?);
+            let mut map = Map::derive(&connection_map)?;
+
+            let (new_map, offset) = map.fit_to_constraints(&[
+                (0, 1),
+                (2, 0),
+                (0, 2),
+            ])?;
+
+            assert_eq!(new_map.lights, &[4, 9, 2, 1, 6, 5, 3, 8, 7]);
+            assert_eq!(offset, (0, 0));
+
+            Ok(())
+        }
     }
 }
