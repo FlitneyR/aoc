@@ -1,6 +1,8 @@
 use std::collections::HashMap;
+use std::rc::Rc;
 use std::str::FromStr;
 use anyhow::anyhow;
+use thiserror::Error;
 use crate::declare_day;
 
 declare_day!(7);
@@ -23,6 +25,13 @@ enum Location {
     Between {
         between: (String, String),
     },
+    // opposite of between
+    // if A is between B and C
+    // then C is double distance from A to B
+    // and B is double distance from C to A
+    DoubleDistance {
+        from: (String, String),
+    }
 }
 
 impl FromStr for Instruction {
@@ -80,6 +89,18 @@ mod tests {
         D is between E and B\n\
     ";
 
+    const TEST_INPUT_2: &str = "\
+        A is at 3,2\n\
+        B is +1,+1 from A\n\
+        C is between B and X\n\
+        C is +0,+1 from A\n\
+    ";
+
+    // A = (3,2)
+    // B = (4,3)
+    // C = (3,3)
+    // X = (2,3)
+
     mod common {
         use super::*;
 
@@ -112,6 +133,17 @@ mod tests {
         fn test1() -> anyhow::Result<()> {
             let result = part1(TEST_INPUT)?;
             assert_eq!(result, "10185,13797");
+            Ok(())
+        }
+    }
+
+    mod part2 {
+        use super::*;
+
+        #[test]
+        fn test2() -> anyhow::Result<()> {
+            let result = part2(TEST_INPUT_2)?;
+            assert_eq!(result, "2,3");
             Ok(())
         }
     }
