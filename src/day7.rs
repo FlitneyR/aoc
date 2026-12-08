@@ -1,8 +1,5 @@
-use std::collections::HashMap;
-use std::rc::Rc;
 use std::str::FromStr;
 use anyhow::anyhow;
-use thiserror::Error;
 use crate::declare_day;
 
 declare_day!(7);
@@ -66,11 +63,11 @@ impl FromStr for Instruction {
     }
 }
 
-pub fn part1(input: &str) -> anyhow::Result<String> {
+pub fn part1(_input: &str) -> anyhow::Result<String> {
     Err(anyhow!("Not yet implemented"))
 }
 
-pub fn part2(input: &str) -> anyhow::Result<String> {
+pub fn part2(_input: &str) -> anyhow::Result<String> {
     Err(anyhow!("Not yet implemented"))
 }
 

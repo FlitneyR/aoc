@@ -1,5 +1,5 @@
 use std::str::FromStr;
-use anyhow::{anyhow, Context};
+use anyhow::Context;
 use thiserror::Error;
 use crate::declare_day;
 
