@@ -1,7 +1,8 @@
 use std::ops::{Deref, DerefMut};
+use std::os::unix::raw::off_t;
 use std::str::FromStr;
 use thiserror::Error;
-use crate::common::{Array2D, Array2DConstructionError};
+use crate::common::{Array2D, Array2DConstructionError, Vector};
 use crate::declare_day;
 
 declare_day!(3);
@@ -57,17 +58,22 @@ pub fn part1(input: &str) -> anyhow::Result<String> {
 
     for row in 0..table.height() - 1 {
         for col in 0..table.width() - 1 {
-            if !table[(col, row)] { continue }
+            let top_left = [col, row].into();
+            if !table[top_left] { continue }
 
             let max_side_length = usize::min(
                 table.width() - col,
                 table.height() - row,
             );
 
+            let top_right = Vector::new([1, 0]);
+            let bottom_right = Vector::new([1, 1]);
+            let bottom_left = Vector::new([0, 1]);
+
             for side_length in 1..max_side_length {
-                if !table[(col + side_length, row)] { continue }
-                if !table[(col + side_length, row + side_length)] { continue }
-                if !table[(col, row + side_length)] { continue }
+                if !table[top_left + top_right * side_length.into()] { continue }
+                if !table[top_left + bottom_right * side_length.into()] { continue }
+                if !table[top_left + bottom_left * side_length.into()] { continue }
                 square_count += 1;
             }
         }
@@ -89,10 +95,10 @@ pub fn part2(input: &str) -> anyhow::Result<String> {
 
             for side_length in 1..max_side_length {
                 for gradient in 0..side_length {
-                    if !table[(col + gradient, row)] { continue }
-                    if !table[(col + side_length, row + gradient)] { continue }
-                    if !table[(col + side_length - gradient, row + side_length)] { continue }
-                    if !table[(col, row + side_length - gradient)] { continue }
+                    if !table[[col + gradient, row].into()] { continue }
+                    if !table[[col + side_length, row + gradient].into()] { continue }
+                    if !table[[col + side_length - gradient, row + side_length].into()] { continue }
+                    if !table[[col, row + side_length - gradient].into()] { continue }
                     square_count += 1;
                 }
             }

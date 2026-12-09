@@ -86,31 +86,31 @@ impl<T> Array2D<T> {
     pub fn width(&self) -> usize { self.width }
     pub fn height(&self) -> usize { self.height }
 
-    fn index_from_coords(&self, coords: (usize, usize)) -> usize {
-        coords.0 + self.width * coords.1
+    fn index_from_coords(&self, coords: Vector<usize, 2>) -> usize {
+        coords[0] + self.width * coords[1]
     }
 
-    pub fn get(&self, coords: (usize, usize)) -> Option<&T> {
+    pub fn get(&self, coords: Vector<usize, 2>) -> Option<&T> {
         let index = self.index_from_coords(coords);
         self.data.get(index)
     }
 
-    pub fn get_mut(&mut self, coords: (usize, usize)) -> Option<&mut T> {
+    pub fn get_mut(&mut self, coords: Vector<usize, 2>) -> Option<&mut T> {
         let index = self.index_from_coords(coords);
         self.data.get_mut(index)
     }
 }
 
-impl<T> std::ops::Index<(usize, usize)> for Array2D<T> {
+impl<T> std::ops::Index<Vector<usize, 2>> for Array2D<T> {
     type Output = T;
 
-    fn index(&self, coords: (usize, usize)) -> &Self::Output {
+    fn index(&self, coords: Vector<usize, 2>) -> &Self::Output {
         self.get(coords).unwrap()
     }
 }
 
-impl<T> std::ops::IndexMut<(usize, usize)> for Array2D<T> {
-    fn index_mut(&mut self, coords: (usize, usize)) -> &mut Self::Output {
+impl<T> std::ops::IndexMut<Vector<usize, 2>> for Array2D<T> {
+    fn index_mut(&mut self, coords: Vector<usize, 2>) -> &mut Self::Output {
         self.get_mut(coords).unwrap()
     }
 }
