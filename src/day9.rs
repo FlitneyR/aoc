@@ -1,3 +1,4 @@
+use std::fmt::Display;
 use std::str::FromStr;
 use anyhow::anyhow;
 use crate::common::{Array2D, Vector};
@@ -244,6 +245,30 @@ impl Map {
     }
 }
 
+impl Display for Map {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        for row in 0..self.height() {
+            for col in 0..self.width() {
+                let cell = self[[col, row].into()];
+                let char = match cell {
+                    SuperPosition::Uncertain(_) => { '.' }
+                    SuperPosition::Defined(Cell::TopLeft) => { 'F' }
+                    SuperPosition::Defined(Cell::Obstruction) => { '#' }
+                    SuperPosition::Defined(Cell::Horizontal) => { '-' }
+                    SuperPosition::Defined(Cell::Vertical) => { '|' }
+                    SuperPosition::Defined(Cell::TopRight) => { '7' }
+                    SuperPosition::Defined(Cell::BottomLeft) => { 'L' }
+                    SuperPosition::Defined(Cell::BottomRight) => { 'J' }
+                };
+
+                write!(f, "{char}")?;
+            }
+            write!(f, "\n")?;
+        }
+        Ok(())
+    }
+}
+
 pub fn part1(input: &str) -> anyhow::Result<String> {
     Err(anyhow!("Not yet implemented"))
 }
@@ -267,10 +292,10 @@ mod tests {
 
     const EXAMPLE_INPUT_1_CONSTRAIN_ONCE: &str = "\
         F.7#F7\n\
-        ......\n\
+        L.....\n\
         F..JF.\n\
         L..7..\n\
-        ......\n\
+        F.....\n\
         L.J#LJ\n\
     ";
 
@@ -303,21 +328,18 @@ mod tests {
         }
 
         #[test]
-        fn can_constrain_once() -> anyhow::Result<()> {
-            use SuperPosition::*;
-            use Cell::*;
+        fn can_format_map() -> anyhow::Result<()> {
+            let map = Map::from_str(EXAMPLE_INPUT_1)?;
+            assert_eq!(map.to_string(), EXAMPLE_INPUT_1);
+            Ok(())
+        }
 
+        #[test]
+        fn can_constrain_once() -> anyhow::Result<()> {
             let mut map = Map::from_str(EXAMPLE_INPUT_1)?;
             map.constrain_once();
 
-            assert_eq!(map[[0,0].into()], Defined(TopLeft));
-            assert_eq!(map[[2,0].into()], Defined(TopRight));
-            assert_eq!(map[[4,0].into()], Defined(TopLeft));
-            assert_eq!(map[[5,0].into()], Defined(TopRight));
-            assert_eq!(map[[0,5].into()], Defined(BottomLeft));
-            assert_eq!(map[[5,5].into()], Defined(BottomRight));
-            assert_eq!(map[[3,2].into()], Defined(BottomRight));
-
+            assert_eq!(map.to_string(), EXAMPLE_INPUT_1_CONSTRAIN_ONCE);
             Ok(())
         }
     }
