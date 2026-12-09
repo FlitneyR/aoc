@@ -1,3 +1,4 @@
+use std::fmt::{Debug, Formatter};
 use thiserror::Error;
 
 pub type Solution = fn(&str) -> anyhow::Result<String>;
@@ -111,5 +112,159 @@ impl<T> std::ops::Index<(usize, usize)> for Array2D<T> {
 impl<T> std::ops::IndexMut<(usize, usize)> for Array2D<T> {
     fn index_mut(&mut self, coords: (usize, usize)) -> &mut Self::Output {
         self.get_mut(coords).unwrap()
+    }
+}
+
+pub struct Vector<T, const N: usize> {
+    data: [T; N]
+}
+
+impl<T, const N: usize> Vector<T, N> {
+    pub fn new(data: [T; N]) -> Self { Self { data } }
+}
+
+impl<T: Copy, const N: usize> From<T> for Vector<T, N> {
+    fn from(data: T) -> Self {
+        Self { data: [data; N] }
+    }
+}
+
+impl<T, const N: usize> From<[T; N]> for Vector<T, N> {
+    fn from(data: [T; N]) -> Self {
+        Self { data }
+    }
+}
+
+impl<T: Clone, const N: usize> Clone for Vector<T, N> {
+    fn clone(&self) -> Self { Self { data: self.data.clone() } }
+}
+
+impl<T: Copy, const N: usize> Copy for Vector<T, N> {}
+
+impl<T: Debug, const N: usize> Debug for Vector<T, N> {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Vector {{ data: {:?} }}", self.data)
+    }
+}
+
+impl<T, const N: usize> std::fmt::Display for Vector<T, N> where T: std::fmt::Display {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        write!(f, "[")?;
+        for index in 0..N {
+            write!(f, "{}", self.data[index])?;
+            if index != N - 1 {
+                write!(f, ", ")?;
+            }
+        }
+        write!(f, "]")?;
+        Ok(())
+    }
+}
+
+impl<T, const N: usize> std::ops::Index<usize> for Vector<T, N> {
+    type Output = T;
+    fn index(&self, index: usize) -> &Self::Output {
+        &self.data[index]
+    }
+}
+
+impl<T, const N: usize> std::ops::IndexMut<usize> for Vector<T, N> {
+    fn index_mut(&mut self, index: usize) -> &mut Self::Output {
+        &mut self.data[index]
+    }
+}
+
+impl<T: PartialEq, const N: usize> PartialEq for Vector<T, N> {
+    fn eq(&self, other: &Self) -> bool {
+        self.data.iter().zip(other.data.iter()).all(|(a, b)| a == b)
+    }
+}
+
+impl<T, const N: usize> std::ops::Add<Self> for Vector<T, N> where T: std::ops::Add<Output = T> + Clone {
+    type Output = Self;
+    fn add(self, rhs: Self) -> Self::Output {
+        Self::new(
+            core::array::from_fn(|index| self.data[index].clone() + rhs.data[index].clone()),
+        )
+    }
+}
+
+impl<T, const N: usize> std::ops::Sub<Self> for Vector<T, N> where T: std::ops::Sub<Output = T> + Clone {
+    type Output = Self;
+    fn sub(self, rhs: Self) -> Self::Output {
+        Self::new(
+            core::array::from_fn(|index| self.data[index].clone() - rhs.data[index].clone()),
+        )
+    }
+}
+
+impl<T, const N: usize> std::ops::Mul<Self> for Vector<T, N> where T: std::ops::Mul<Output = T> + Clone {
+    type Output = Self;
+    fn mul(self, rhs: Self) -> Self::Output {
+        Self::new(
+            core::array::from_fn(|index| self.data[index].clone() * rhs.data[index].clone()),
+        )
+    }
+}
+
+impl<T, const N: usize> std::ops::Div<Self> for Vector<T, N> where T: std::ops::Div<Output = T> + Clone {
+    type Output = Self;
+    fn div(self, rhs: Self) -> Self::Output {
+        Self::new(
+            core::array::from_fn(|index| self.data[index].clone() / rhs.data[index].clone()),
+        )
+    }
+}
+
+#[cfg(test)]
+mod vector_tests {
+    use super::Vector;
+
+    #[test]
+    fn can_construct_vector() {
+        let vector = Vector::new([1, 2, 3]);
+        assert_eq!(vector.data, [1, 2, 3]);
+    }
+
+    #[test]
+    fn can_index_vector() {
+        let vector = Vector::new([1, 2, 3]);
+        assert_eq!(vector[0], 1);
+        assert_eq!(vector[1], 2);
+        assert_eq!(vector[2], 3);
+    }
+
+    #[test]
+    fn can_add_vectors() {
+        let a = Vector::new([1, 2, 3]);
+        let b = Vector::new([4, 5, 6]);
+        assert_eq!(a + b, Vector::new([5, 7, 9]));
+    }
+
+    #[test]
+    fn can_sub_vectors() {
+        let a = Vector::new([1, 2, 3]);
+        let b = Vector::new([6, 5, 4]);
+        assert_eq!(b - a, Vector::new([5, 3, 1]));
+    }
+
+    #[test]
+    fn can_multiply_vectors() {
+        let a = Vector::new([1, 2, 3]);
+        let b = Vector::new([4, 5, 6]);
+        assert_eq!(a * b, Vector::new([4, 10, 18]));
+    }
+
+    #[test]
+    fn can_divide_vectors() {
+        let a = Vector::new([1, 2, 3]);
+        let b = Vector::new([4, 5, 6]);
+        assert_eq!(b / a, Vector::new([4, 2, 2]));
+    }
+
+    #[test]
+    fn can_scale_vectors() {
+        let a = Vector::new([1, 2, 3]);
+        assert_eq!(a * 2.into(), Vector::new([2, 4, 6]));
     }
 }
