@@ -35,6 +35,21 @@ pub struct Array2D<T> {
     data: Vec<T>
 }
 
+impl<T: Debug> Debug for Array2D<T> {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Array2D {{ width: {}, height: {}, data: {:?} }}",
+               self.width, self.height, self.data)
+    }
+}
+
+impl<T: PartialEq> PartialEq for Array2D<T> {
+    fn eq(&self, other: &Self) -> bool {
+        self.width == other.width &&
+            self.height == other.height &&
+            self.data == other.data
+    }
+}
+
 #[derive(Debug, Error)]
 pub enum Array2DConstructionError {
     #[error("Number of data elements({num_elements}) doesn't match width({width}) * height({height})")]
@@ -86,16 +101,22 @@ impl<T> Array2D<T> {
     pub fn width(&self) -> usize { self.width }
     pub fn height(&self) -> usize { self.height }
 
+    fn is_in_bounds(&self, coords: Vector<usize, 2>) -> bool {
+        coords[0] < self.width && coords[1] < self.height
+    }
+
     fn index_from_coords(&self, coords: Vector<usize, 2>) -> usize {
         coords[0] + self.width * coords[1]
     }
 
     pub fn get(&self, coords: Vector<usize, 2>) -> Option<&T> {
+        if !self.is_in_bounds(coords) { None? }
         let index = self.index_from_coords(coords);
         self.data.get(index)
     }
 
     pub fn get_mut(&mut self, coords: Vector<usize, 2>) -> Option<&mut T> {
+        if !self.is_in_bounds(coords) { None? }
         let index = self.index_from_coords(coords);
         self.data.get_mut(index)
     }
