@@ -257,6 +257,18 @@ impl Map {
         true
     }
 
+    fn all_cells_are_defined(&self) -> bool {
+        for row in 0..self.height() {
+            for col in 0..self.width() {
+                if self[[col, row].into()].is_none() {
+                    return false
+                }
+            }
+        }
+
+        true
+    }
+
     fn is_solved(&self) -> bool {
         for row in 0..self.height() {
             for col in 0..self.width() {
@@ -363,18 +375,6 @@ impl Map {
     }
 
     fn solve(&mut self) -> bool {
-        if self.is_solved() {
-            return true
-        }
-
-        let empty_cells =
-            (0..self.height())
-                .map(|row| (0..self.width())
-                    .map(move |col| Vector::from([col, row])))
-                .flatten()
-                .filter(|coords| self[*coords].is_none())
-                .collect::<Vec<_>>();
-
         for row in 0..self.height() {
             for col in 0..self.width() {
                 let cell_coords = Vector::new([col, row]);
@@ -403,18 +403,13 @@ impl Map {
 
                     self[cell_coords] = Some(*cell);
                     if self.has_loop_starting_at(cell_coords) {
-                        if self.is_solved() {
+                        if self.all_cells_are_defined() {
                             return true
                         }
                     } else {
                         if self.solve() {
                             return true
                         }
-                    }
-
-                    // reset cells that were empty and may have been filled prematurely
-                    for empty_cell in &empty_cells {
-                        self[*empty_cell] = None;
                     }
                 }
 
