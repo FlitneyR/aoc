@@ -29,25 +29,11 @@ macro_rules! solution {
     };
 }
 
+#[derive(Debug, Clone, PartialEq)]
 pub struct Array2D<T> {
     width: usize,
     height: usize,
     data: Vec<T>
-}
-
-impl<T: Debug> Debug for Array2D<T> {
-    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        write!(f, "Array2D {{ width: {}, height: {}, data: {:?} }}",
-               self.width, self.height, self.data)
-    }
-}
-
-impl<T: PartialEq> PartialEq for Array2D<T> {
-    fn eq(&self, other: &Self) -> bool {
-        self.width == other.width &&
-            self.height == other.height &&
-            self.data == other.data
-    }
 }
 
 #[derive(Debug, Error)]
@@ -142,6 +128,10 @@ pub struct Vector<T, const N: usize> {
 
 impl<T, const N: usize> Vector<T, N> {
     pub fn new(data: [T; N]) -> Self { Self { data } }
+
+    pub fn map<S>(&self, func: impl FnMut(T) -> S) -> Vector<S, N> where T: Clone {
+        Vector::new(self.data.clone().map(func))
+    }
 }
 
 impl<T: Copy, const N: usize> From<T> for Vector<T, N> {
@@ -210,12 +200,28 @@ impl<T, const N: usize> std::ops::Add<Self> for Vector<T, N> where T: std::ops::
     }
 }
 
+impl<T, const N: usize> std::ops::AddAssign<Self> for Vector<T, N> where T: std::ops::AddAssign<T> + Clone {
+    fn add_assign(&mut self, rhs: Self) {
+        for index in 0..N {
+            self[index] += rhs[index].clone()
+        }
+    }
+}
+
 impl<T, const N: usize> std::ops::Sub<Self> for Vector<T, N> where T: std::ops::Sub<Output = T> + Clone {
     type Output = Self;
     fn sub(self, rhs: Self) -> Self::Output {
         Self::new(
             core::array::from_fn(|index| self.data[index].clone() - rhs.data[index].clone()),
         )
+    }
+}
+
+impl<T, const N: usize> std::ops::SubAssign<Self> for Vector<T, N> where T: std::ops::SubAssign<T> + Clone {
+    fn sub_assign(&mut self, rhs: Self) {
+        for index in 0..N {
+            self[index] -= rhs.data[index].clone()
+        }
     }
 }
 
@@ -228,12 +234,28 @@ impl<T, const N: usize> std::ops::Mul<Self> for Vector<T, N> where T: std::ops::
     }
 }
 
+impl<T, const N: usize> std::ops::MulAssign<Self> for Vector<T, N> where T: std::ops::MulAssign<T> + Clone {
+    fn mul_assign(&mut self, rhs: Self) {
+        for index in 0..N {
+            self[index] *= rhs.data[index].clone()
+        }
+    }
+}
+
 impl<T, const N: usize> std::ops::Div<Self> for Vector<T, N> where T: std::ops::Div<Output = T> + Clone {
     type Output = Self;
     fn div(self, rhs: Self) -> Self::Output {
         Self::new(
             core::array::from_fn(|index| self.data[index].clone() / rhs.data[index].clone()),
         )
+    }
+}
+
+impl<T, const N: usize> std::ops::DivAssign<Self> for Vector<T, N> where T: std::ops::DivAssign<T> + Clone {
+    fn div_assign(&mut self, rhs: Self) {
+        for index in 0..N {
+            self[index] /= rhs.data[index].clone()
+        }
     }
 }
 
