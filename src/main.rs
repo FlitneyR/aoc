@@ -15,6 +15,7 @@ mod day6;
 mod day7;
 mod day8;
 mod day9;
+mod day10;
 
 struct SolutionResult {
     name: &'static str,
@@ -30,24 +31,26 @@ async fn main() -> anyhow::Result<()> {
     let mut handles = Vec::<JoinHandle<anyhow::Result<SolutionResult>>>::new();
 
     let solutions: &[SolutionWrapper] = &[
-        solution!(day1::part1),
-        solution!(day1::part2),
-        solution!(day2::part1),
-        solution!(day2::part2),
-        solution!(day3::part1),
-        solution!(day3::part2),
-        solution!(day4::part1),
-        solution!(day4::part2),
-        solution!(day5::part1),
-        solution!(day5::part2),
-        solution!(day6::part1),
-        solution!(day6::part2),
-        solution!(day7::part1),
-        solution!(day7::part2),
-        solution!(day8::part1),
-        solution!(day8::part2),
-        solution!(day9::part1),
-        solution!(day9::part2),
+        solution!(day1 ::part1),
+        solution!(day1 ::part2),
+        solution!(day2 ::part1),
+        solution!(day2 ::part2),
+        solution!(day3 ::part1),
+        solution!(day3 ::part2),
+        solution!(day4 ::part1),
+        solution!(day4 ::part2),
+        solution!(day5 ::part1),
+        solution!(day5 ::part2),
+        solution!(day6 ::part1),
+        solution!(day6 ::part2),
+        solution!(day7 ::part1),
+        solution!(day7 ::part2),
+        solution!(day8 ::part1),
+        solution!(day8 ::part2),
+        solution!(day9 ::part1),
+        solution!(day9 ::part2),
+        solution!(day10::part1),
+        solution!(day10::part2),
     ];
 
     for solution in solutions.into_iter() {
