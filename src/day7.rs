@@ -1,5 +1,7 @@
+use std::collections::HashMap;
 use std::str::FromStr;
-use anyhow::anyhow;
+use anyhow::{anyhow, Context};
+use crate::common::Vector;
 use crate::declare_day;
 
 declare_day!(7);
@@ -13,23 +15,15 @@ struct Instruction {
 #[derive(Debug, Clone, PartialEq)]
 enum Location {
     Absolute {
-        coords: (isize, isize),
+        coords: Vector<isize, 2>,
     },
     Relative {
-        offset: (isize, isize),
+        offset: Vector<isize, 2>,
         relative_to: String,
     },
     Between {
-        between: (String, String),
+        between: Vector<String, 2>,
     },
-    // opposite of between
-    // if A is between B and C
-    // then C is double distance from A to B
-    // and B is double distance from C to A
-    #[allow(unused)]
-    DoubleDistance {
-        from: (String, String),
-    }
 }
 
 impl FromStr for Instruction {
@@ -37,35 +31,66 @@ impl FromStr for Instruction {
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         if let Some(captures) = regex::regex!(r"([A-Z]+) is at ([0-9]+),([0-9]+)").captures(s) {
             let name = captures.get(1).unwrap().as_str().to_string();
-            let x_coord = captures.get(2).unwrap().as_str().parse::<isize>()?;
-            let y_coord = captures.get(3).unwrap().as_str().parse::<isize>()?;
+            let x = captures.get(2).unwrap().as_str().parse::<isize>()?;
+            let y = captures.get(3).unwrap().as_str().parse::<isize>()?;
 
-            return Ok(Self { name, location: Location::Absolute { coords: (x_coord, y_coord) } });
+            return Ok(Self { name, location: Location::Absolute { coords: [x, y].into() } });
         }
 
         if let Some(captures) = regex::regex!(r"([A-Z]+) is \+?(-?[0-9]+),\+?(-?[0-9]+) from ([A-Z]+)").captures(s) {
             let name = captures.get(1).unwrap().as_str().to_string();
-            let x_offset = captures.get(2).unwrap().as_str().parse::<isize>()?;
-            let y_offset = captures.get(3).unwrap().as_str().parse::<isize>()?;
+            let x = captures.get(2).unwrap().as_str().parse::<isize>()?;
+            let y = captures.get(3).unwrap().as_str().parse::<isize>()?;
             let relative_to = captures.get(4).unwrap().as_str().to_string();
 
-            return Ok(Self { name, location: Location::Relative { offset: (x_offset, y_offset), relative_to } });
+            return Ok(Self { name, location: Location::Relative { offset: [x, y].into(), relative_to } });
         }
 
         if let Some(captures) = regex::regex!(r"([A-Z]+) is between ([A-Z]+) and ([A-Z]+)").captures(s) {
             let name = captures.get(1).unwrap().as_str().to_string();
-            let between_1 = captures.get(2).unwrap().as_str().to_string();
-            let between_2 = captures.get(3).unwrap().as_str().to_string();
+            let a = captures.get(2).unwrap().as_str().to_string();
+            let b = captures.get(3).unwrap().as_str().to_string();
 
-            return Ok(Self { name, location: Location::Between { between: (between_1, between_2) } });
+            return Ok(Self { name, location: Location::Between { between: [a, b].into() } });
         }
 
         Err(anyhow!("Malformed location: {}", s))
     }
 }
 
-pub fn part1(_input: &str) -> anyhow::Result<String> {
-    Err(anyhow!("Not yet implemented"))
+type LocationLookup = HashMap<String, Location>;
+
+fn resolve_location(location_lookup: &LocationLookup, target: &str) -> anyhow::Result<Vector<isize, 2>> {
+    let location = location_lookup
+        .get(target)
+        .context(format!("Location not defined: {target}"))?;
+
+    Ok(match location {
+        Location::Absolute { coords } => { *coords },
+        Location::Relative { relative_to, offset } => {
+            resolve_location(location_lookup, relative_to)? + *offset
+        },
+        Location::Between { between } => {
+            (resolve_location(location_lookup, &between[0])? +
+                resolve_location(location_lookup, &between[1])?) /
+                [2, 2].into()
+        }
+    })
+}
+
+pub fn part1(input: &str) -> anyhow::Result<String> {
+    let instructions = input
+        .lines()
+        .map(Instruction::from_str)
+        .collect::<Result<Vec<_>, _>>()?;
+
+    let location_lookup: LocationLookup = instructions
+        .into_iter()
+        .map(|instruction| (instruction.name, instruction.location))
+        .collect();
+
+    let coords = resolve_location(&location_lookup, "SHOVEL")?;
+    Ok(format!("{},{}", coords[0], coords[1]))
 }
 
 pub fn part2(_input: &str) -> anyhow::Result<String> {
@@ -104,20 +129,22 @@ mod tests {
 
         #[test]
         fn can_parse_locations() -> anyhow::Result<()> {
+            use Location::*;
+
             let instructions = TEST_INPUT
                 .lines()
                 .map(Instruction::from_str)
                 .collect::<Result<Vec<_>, _>>()?;
 
             assert_eq!(&instructions, &[
-                Instruction { name: "A".into(),      location: Location::Absolute { coords: (10606,13707) } },
-                Instruction { name: "B".into(),      location: Location::Relative { offset: (17,-161), relative_to: "A".into() } },
-                Instruction { name: "C".into(),      location: Location::Relative { offset: (-91,60), relative_to: "D".into() } },
-                Instruction { name: "E".into(),      location: Location::Absolute { coords: (10379,13888) } },
-                Instruction { name: "G".into(),      location: Location::Relative { offset: (0,-0), relative_to: "H".into() } },
-                Instruction { name: "SHOVEL".into(), location: Location::Between  { between: ("F".into(), "C".into()) } },
-                Instruction { name: "F".into(),      location: Location::Absolute { coords: (9960,13817) } },
-                Instruction { name: "D".into(),      location: Location::Between  { between: ("E".into(), "B".into()) } },
+                Instruction { name: "A".into(),      location: Absolute { coords: [10606,13707].into() } },
+                Instruction { name: "B".into(),      location: Relative { offset: [17,-161].into(), relative_to: "A".into() } },
+                Instruction { name: "C".into(),      location: Relative { offset: [-91,60].into(), relative_to: "D".into() } },
+                Instruction { name: "E".into(),      location: Absolute { coords: [10379,13888].into() } },
+                Instruction { name: "G".into(),      location: Relative { offset: [0,-0].into(), relative_to: "H".into() } },
+                Instruction { name: "SHOVEL".into(), location: Between  { between: ["F".into(), "C".into()].into() } },
+                Instruction { name: "F".into(),      location: Absolute { coords: [9960,13817].into() } },
+                Instruction { name: "D".into(),      location: Between  { between: ["E".into(), "B".into()].into() } },
             ]);
 
             Ok(())
