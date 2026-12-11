@@ -36,6 +36,49 @@ pub struct Array2D<T> {
     data: Vec<T>
 }
 
+pub struct Array2DIterator<'a, T> {
+    array: &'a Array2D<T>,
+    coords: Vector<usize, 2>
+}
+
+pub struct Array2DRowIterator<'a, T> {
+    array: &'a Array2D<T>,
+    row: usize,
+}
+
+impl<'a, T> Iterator for Array2DIterator<'a, T> {
+    type Item = (Vector<usize, 2>, &'a T);
+    fn next(&mut self) -> Option<Self::Item> {
+        if self.coords[1] >= self.array.height() {
+            None
+        } else {
+            let coords = self.coords.clone();
+            let data = &self.array[coords];
+
+            self.coords[0] += 1;
+            if self.coords[0] >= self.array.width() {
+                self.coords[0] = 0;
+                self.coords[1] += 1;
+            }
+
+            Some((coords, data))
+        }
+    }
+}
+
+impl<'a, T> Iterator for Array2DRowIterator<'a, T> {
+    type Item = &'a [T];
+    fn next(&mut self) -> Option<Self::Item> {
+        if self.row >= self.array.height() {
+            None
+        } else {
+            let row = self.row;
+            self.row += 1;
+            Some(&self.array.data[row * self.array.width..(row + 1) * self.array.width])
+        }
+    }
+}
+
 #[derive(Debug, Error)]
 pub enum Array2DConstructionError {
     #[error("Number of data elements({num_elements}) doesn't match width({width}) * height({height})")]
@@ -60,6 +103,17 @@ impl<T> Array2D<T> {
             height,
             data
         }
+    }
+
+    pub fn from_fn(width: usize, height: usize, mut f: impl FnMut(Vector<usize, 2>) -> T) -> Self {
+        let mut data = Vec::with_capacity(width * height);
+        for row in 0..height {
+            for col in 0..width {
+                data.push(f([col, row].into()))
+            }
+        }
+
+        Self { width, height, data }
     }
 
     pub fn new_with_value(width: usize, height: usize, value: T) -> Self
@@ -106,6 +160,29 @@ impl<T> Array2D<T> {
         let index = self.index_from_coords(coords);
         self.data.get_mut(index)
     }
+
+    pub fn iter(&self) -> Array2DIterator<'_, T> {
+        Array2DIterator {
+            array: self,
+            coords: [0, 0].into(),
+        }
+    }
+
+    pub fn rows(&self) -> Array2DRowIterator<'_, T> {
+        Array2DRowIterator {
+            array: self,
+            row: 0,
+        }
+    }
+
+    pub fn map<S>(&self, mut f: impl FnMut(&Vector<usize, 2>, &T) -> S) -> Array2D<S> {
+        Array2D::<S>::new_from_iterator(
+            self.width,
+            self.height,
+            self.iter()
+                .map(|(coords, value)| f(&coords, value))
+        ).unwrap()
+    }
 }
 
 impl<T> std::ops::Index<Vector<usize, 2>> for Array2D<T> {
@@ -122,6 +199,7 @@ impl<T> std::ops::IndexMut<Vector<usize, 2>> for Array2D<T> {
     }
 }
 
+#[derive(Debug, Clone, Copy, Hash, PartialEq, Eq)]
 pub struct Vector<T, const N: usize> {
     data: [T; N]
 }
@@ -143,18 +221,6 @@ impl<T: Copy, const N: usize> From<T> for Vector<T, N> {
 impl<T, const N: usize> From<[T; N]> for Vector<T, N> {
     fn from(data: [T; N]) -> Self {
         Self { data }
-    }
-}
-
-impl<T: Clone, const N: usize> Clone for Vector<T, N> {
-    fn clone(&self) -> Self { Self { data: self.data.clone() } }
-}
-
-impl<T: Copy, const N: usize> Copy for Vector<T, N> {}
-
-impl<T: Debug, const N: usize> Debug for Vector<T, N> {
-    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        write!(f, "Vector {{ data: {:?} }}", self.data)
     }
 }
 
@@ -182,12 +248,6 @@ impl<T, const N: usize> std::ops::Index<usize> for Vector<T, N> {
 impl<T, const N: usize> std::ops::IndexMut<usize> for Vector<T, N> {
     fn index_mut(&mut self, index: usize) -> &mut Self::Output {
         &mut self.data[index]
-    }
-}
-
-impl<T: PartialEq, const N: usize> PartialEq for Vector<T, N> {
-    fn eq(&self, other: &Self) -> bool {
-        self.data.iter().zip(other.data.iter()).all(|(a, b)| a == b)
     }
 }
 

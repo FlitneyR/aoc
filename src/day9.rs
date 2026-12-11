@@ -221,42 +221,6 @@ impl Map {
         Ok(())
     }
 
-    fn is_cell_valid(&self, coords: Vector<usize, 2>) -> bool {
-        for row in -1isize..=1 {
-            for col in -1isize..=1 {
-                let offset = Vector::new([col, row]);
-                let cell_coords_i = coords.map(|v| v as isize) + offset;
-                let cell_coords_u = cell_coords_i.map(|v| v as usize);
-
-                let cell = match self.get(cell_coords_u) {
-                    None | Some(None) => continue,
-                    Some(Some(cell)) => cell
-                };
-
-                let all_neighbours_accept_connections = ALL_DIRECTIONS
-                    .iter()
-                    .filter(|dir| cell.get_directions().contains(**dir))
-                    .all(|dir| {
-                        let neighbour_coords = cell_coords_i + Vector::from(*dir);
-                        let neighbour_cell = self
-                            .get(neighbour_coords.map(|v| v as usize));
-
-                        match neighbour_cell {
-                            None => false,
-                            Some(None) => true,
-                            Some(Some(cell)) => cell.accepts_connection(*dir),
-                        }
-                    });
-
-                if !all_neighbours_accept_connections {
-                    return false
-                }
-            }
-        }
-
-        true
-    }
-
     fn all_cells_are_defined(&self) -> bool {
         for row in 0..self.height() {
             for col in 0..self.width() {

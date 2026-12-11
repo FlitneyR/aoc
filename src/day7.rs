@@ -26,6 +26,7 @@ enum Location {
     // if A is between B and C
     // then C is double distance from A to B
     // and B is double distance from C to A
+    #[allow(unused)]
     DoubleDistance {
         from: (String, String),
     }
