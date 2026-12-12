@@ -138,6 +138,10 @@ impl<T> Array2D<T> {
         })
     }
 
+    pub fn new_from_array<const N: usize>(width: usize, height: usize, data: [T; N]) -> Self {
+        Self::new_from_iterator(width, height, data.into_iter()).unwrap()
+    }
+
     pub fn width(&self) -> usize { self.width }
     pub fn height(&self) -> usize { self.height }
 
@@ -183,6 +187,18 @@ impl<T> Array2D<T> {
                 .map(|(coords, value)| f(&coords, value))
         ).unwrap()
     }
+
+    pub fn swap_rows(&mut self, first_row: usize, second_row: usize) where T: Clone {
+        for col in 0..self.width {
+            (
+                self[[col, first_row].into()],
+                self[[col, second_row].into()],
+            ) = (
+                self[[col, second_row].into()].clone(),
+                self[[col, first_row].into()].clone(),
+            )
+        }
+    }
 }
 
 impl<T> std::ops::Index<Vector<usize, 2>> for Array2D<T> {
@@ -202,6 +218,12 @@ impl<T> std::ops::IndexMut<Vector<usize, 2>> for Array2D<T> {
 #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq)]
 pub struct Vector<T, const N: usize> {
     data: [T; N]
+}
+
+impl<T: Default, const N: usize> Default for Vector<T, N> {
+    fn default() -> Self {
+        Self { data: core::array::from_fn(|_| T::default()) }
+    }
 }
 
 impl<T, const N: usize> Vector<T, N> {

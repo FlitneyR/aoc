@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::str::FromStr;
 use anyhow::{anyhow, Context};
-use crate::common::Vector;
+use crate::common::{Array2D, Vector};
 use crate::declare_day;
 
 declare_day!(7);
@@ -93,8 +93,196 @@ pub fn part1(input: &str) -> anyhow::Result<String> {
     Ok(format!("{},{}", coords[0], coords[1]))
 }
 
-pub fn part2(_input: &str) -> anyhow::Result<String> {
-    Err(anyhow!("Not yet implemented"))
+struct Matrix {
+    name_to_index: HashMap<String, usize>,
+    cells: Array2D<isize>,
+}
+
+impl Matrix {
+    fn new(instructions: &[Instruction]) -> Self {
+        let mut next_name_index = 0;
+        let mut name_to_index = HashMap::<String, usize>::new();
+        let mut get_next_name_index = || {
+            let result = next_name_index;
+            next_name_index += 1;
+            result
+        };
+
+        for instruction in instructions.iter() {
+            name_to_index
+                .entry(instruction.name.clone())
+                .or_insert_with(&mut get_next_name_index);
+
+            match &instruction.location {
+                Location::Relative { relative_to, .. } => {
+                    name_to_index
+                        .entry(relative_to.clone())
+                        .or_insert_with(&mut get_next_name_index);
+                },
+                Location::Between { between } => {
+                    name_to_index
+                        .entry(between[0].clone())
+                        .or_insert_with(&mut get_next_name_index);
+
+                    name_to_index
+                        .entry(between[1].clone())
+                        .or_insert_with(&mut get_next_name_index);
+                }
+                _ => {}
+            }
+        }
+
+        let num_locations = name_to_index.len();
+        let cells = Array2D::new(num_locations + 2, num_locations);
+
+        let mut result = Self {
+            name_to_index,
+            cells
+        };
+
+        result.populate(&instructions);
+
+        result
+    }
+
+    fn get_name_index(&mut self, name: &String) -> usize {
+        *self.name_to_index.get(name).unwrap()
+    }
+
+    fn populate(&mut self, instructions: &[Instruction]) {
+        let num_locations = self.name_to_index.len();
+
+        for (equation, instruction) in instructions.iter().enumerate() {
+            let lhs = self.get_name_index(&instruction.name);
+
+            use Location::*;
+            match &instruction.location {
+                Absolute { coords } => {
+                    self.cells[[lhs, equation].into()] = 1;
+                    self.cells[[num_locations + 0, equation].into()] = coords[0];
+                    self.cells[[num_locations + 1, equation].into()] = coords[1];
+                }
+                Relative { relative_to, offset } => {
+                    self.cells[[lhs, equation].into()] = 1;
+
+                    let rhs = self.get_name_index(&relative_to);
+                    self.cells[[rhs, equation].into()] = -1;
+
+                    self.cells[[num_locations + 0, equation].into()] = offset[0];
+                    self.cells[[num_locations + 1, equation].into()] = offset[1];
+                }
+                Between { between } => {
+                    self.cells[[lhs, equation].into()] = 2;
+
+                    let a = self.get_name_index(&between[0]);
+                    self.cells[[a, equation].into()] = -1;
+
+                    let b = self.get_name_index(&between[1]);
+                    self.cells[[b, equation].into()] = -1;
+                }
+            }
+        }
+    }
+
+    fn multiply_row(&mut self, row: usize, multiplier: isize) {
+        for col in 0..self.cells.width() {
+            self.cells[[col, row].into()] *= multiplier;
+        }
+    }
+
+    fn eliminate(&mut self) -> anyhow::Result<()> {
+        for row in 0 .. self.cells.height() - 1 {
+            let mut col = row;
+            while col < self.cells.height() {
+                // find the best row below to swap with this one
+                let best_row_below = match (row .. self.cells.height())
+                    .map(|row| (row, self.cells[[col, row].into()]))
+                    .filter(|&(_, value)| value != 0)
+                    .min_by_key(|(_, value)| value.abs())
+                {
+                    Some((row, _)) => row,
+                    None => { col += 1; continue },
+                };
+
+                // swap the rows (if they're not already in the right order
+                if best_row_below != row {
+                    self.cells.swap_rows(row, best_row_below);
+                }
+
+                break;
+            }
+
+            if col >= self.cells.height() { continue }
+
+            let cell = self.cells[[row, col].into()];
+            if cell == 0 { continue }
+
+            for col in 0..col {
+                assert_eq!(self.cells[[col, row].into()], 0, "expected {col} to be the left-most non-zero value");
+            }
+
+            // make this column all zeros
+            for row_under in row + 1 .. self.cells.height() {
+                let cell_under = self.cells[[col, row_under].into()];
+                assert_eq!(cell_under % cell, 0, "expected cell below to be divisible by cell above");
+                let multiplier = cell_under / cell;
+
+                for col in col .. self.cells.width() {
+                    self.cells[[col, row_under].into()] -= self.cells[[col, row].into()] * multiplier;
+                }
+            }
+        }
+
+        Ok(())
+    }
+
+    fn get_value_by_name(&self, name: &str) -> Option<Vector<isize, 2>> {
+        let index = *self.name_to_index.get(name)?;
+        self.get_value_by_index(index)
+    }
+
+    fn get_value_by_index(&self, index: usize) -> Option<Vector<isize, 2>> {
+        if index > self.cells.height() { None? }
+
+        let col = index;
+        let mut row = index;
+        while self.cells[[col, row].into()] == 0 {
+            if row == 0 { return None; }
+            row -= 1;
+        }
+
+        let divisor = self.cells[[col, row].into()];
+        if divisor == 0 { None? }
+
+        let mut sum = [0, 0].into();
+        for col in col + 1 .. self.cells.height() {
+            let multiplier = self.cells[[col, row].into()];
+            if multiplier == 0 { continue }
+            sum += self.get_value_by_index(col)? * [multiplier, multiplier].into();
+        }
+
+        let rhs = Vector::from([
+            self.cells[[self.cells.height() + 0, row].into()],
+            self.cells[[self.cells.height() + 1, row].into()]
+        ]);
+
+        Some((rhs - sum) / [divisor, divisor].into())
+    }
+}
+
+pub fn part2(input: &str) -> anyhow::Result<String> {
+    let instructions = input
+        .lines()
+        .map(Instruction::from_str)
+        .collect::<Result<Vec<_>, _>>()?;
+
+    let mut matrix = Matrix::new(&instructions);
+    matrix.eliminate()?;
+
+    let location = matrix.get_value_by_name("X")
+        .context("Couldn't solve for X")?;
+
+    Ok(format!("{},{}", location[0], location[1]))
 }
 
 #[cfg(test)]
@@ -148,6 +336,90 @@ mod tests {
             ]);
 
             Ok(())
+        }
+
+        #[test]
+        fn can_build_matrix() -> anyhow::Result<()> {
+            let instructions = TEST_INPUT_2
+                .lines()
+                .map(Instruction::from_str)
+                .collect::<Result<Vec<_>, _>>()?;
+
+            let matrix = Matrix::new(&instructions);
+            let rows = matrix.cells.rows();
+
+            let expected_rows = [
+                [ 1,  0,  0,  0,   3, 2],
+                [-1,  1,  0,  0,   1, 1],
+                [ 0, -1,  2, -1,   0, 0],
+                [-1,  0,  1,  0,   0, 1],
+            ];
+
+            for (actual, expected) in rows.zip(expected_rows.iter()) {
+                assert_eq!(actual, expected);
+            }
+
+            Ok(())
+        }
+
+        #[test]
+        fn can_eliminate() -> anyhow::Result<()> {
+            let matrix = TEST_INPUT_2
+                .lines()
+                .map(Instruction::from_str)
+                .collect::<Result<Vec<_>, _>>()?;
+
+            let mut matrix = Matrix::new(&matrix);
+            matrix.eliminate()?;
+
+            let rows = matrix.cells.rows();
+
+            let expected_rows = [
+                [ 1,  0,  0,  0,    3,  2],
+                [ 0,  1,  0,  0,    4,  3],
+                [ 0,  0,  1,  0,    3,  3],
+                [ 0,  0,  0, -1,   -2, -3],
+            ];
+
+            for (actual, expected) in rows.zip(expected_rows.iter()) {
+                assert_eq!(actual, expected);
+            }
+
+            Ok(())
+        }
+
+        #[test]
+        fn can_solve() -> anyhow::Result<()> {
+            let instructions = TEST_INPUT
+                .lines()
+                .map(Instruction::from_str)
+                .collect::<Result<Vec<_>, _>>()?;
+
+            let mut matrix = Matrix::new(&instructions);
+
+            matrix.eliminate()?;
+
+            let solution = matrix.get_value_by_name("SHOVEL").unwrap();
+            assert_eq!(solution, [10185,13797].into());
+
+            Ok(())
+        }
+
+        #[test]
+        fn debug() {
+            let instructions = TEST_INPUT
+                .lines()
+                .map(Instruction::from_str)
+                .collect::<Result<Vec<_>, _>>()
+                .unwrap();
+
+            let matrix = Matrix::new(&instructions);
+
+            for row in matrix.cells.rows() {
+                println!("{:?}", row);
+            }
+
+            panic!()
         }
     }
 

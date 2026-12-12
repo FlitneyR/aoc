@@ -161,13 +161,13 @@ impl State {
 
     fn find_shelter_distance_conjoined(&self) -> Option<usize> {
         fn hash(state: &[Vector<isize, 2>]) -> isize {
-            let mut sum = 0;
-            let mut mult = 1;
+            let mut sum: isize = 0;
+            let mut mult: isize = 1;
             for coords in state {
-                sum += mult * coords[0];
-                mult *= 100;
-                sum += mult * coords[1];
-                mult *= 100;
+                sum = sum.wrapping_add(mult.wrapping_mul(coords[0]));
+                mult = mult.wrapping_mul(100);
+                sum = sum.wrapping_add(mult.wrapping_mul(coords[1]));
+                mult = mult.wrapping_mul(100);
             }
             sum
         }
