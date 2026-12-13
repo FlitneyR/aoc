@@ -29,7 +29,7 @@ enum Location {
 impl FromStr for Instruction {
     type Err = anyhow::Error;
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        if let Some(captures) = regex::regex!(r"([A-Z]+) is at ([0-9]+),([0-9]+)").captures(s) {
+        if let Some(captures) = regex::regex!(r"([A-Z]+) is at (-?[0-9]+),(-?[0-9]+)").captures(s) {
             let name = captures.get(1).unwrap().as_str().to_string();
             let x = captures.get(2).unwrap().as_str().parse::<isize>()?;
             let y = captures.get(3).unwrap().as_str().parse::<isize>()?;
