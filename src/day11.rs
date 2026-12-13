@@ -29,7 +29,7 @@ impl Action {
 
     pub fn enact_inverse_range(&self, range: RangeInclusive<isize>) -> RangeInclusive<isize> {
         let result = match self {
-            Action::Add(n) => RangeInclusive::from(range.start + n ..= range.last + n),
+            Action::Add(n) => RangeInclusive::from(range.start - n ..= range.last - n),
             Action::Sub(n) => RangeInclusive::from(n - range.last ..= n - range.start),
         };
 
@@ -237,7 +237,7 @@ impl ReverseState {
 
             if lhs.last + 1 >= rhs.start {
                 self.acc.remove(idx);
-                self.acc[idx - 1] = RangeInclusive::from(lhs.start ..= rhs.last);
+                self.acc[idx - 1] = RangeInclusive::from(lhs.start ..= lhs.last.max(rhs.last));
             }
         }
     }
@@ -250,19 +250,7 @@ impl ReverseState {
     }
 
     pub fn process(&mut self, program: &[Instruction]) {
-        let mut idx = 0;
         for instruction in program.iter().rev() {
-            let max_range_length = self.acc.iter()
-                .map(|range| range.iter().count())
-                .max()
-                .unwrap();
-
-            idx += 1;
-            println!("loops: {idx}");
-            println!("instruction: {instruction}");
-            println!("num ranges: {}", self.acc.len());
-            println!("max range length: {max_range_length}");
-
             if instruction.condition.is_none() {
                 for acc in &mut self.acc {
                     *acc = instruction.action.enact_inverse_range(*acc);
@@ -284,9 +272,7 @@ impl ReverseState {
                 }
 
                 self.acc = accumulator;
-
                 if self.acc.is_empty() { return }
-
                 self.merge_ranges();
             }
         }
