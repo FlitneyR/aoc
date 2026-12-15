@@ -105,15 +105,19 @@ impl<T> Array2D<T> {
         }
     }
 
-    pub fn from_fn(width: usize, height: usize, mut f: impl FnMut(Vector<usize, 2>) -> T) -> Self {
+    pub fn try_from_fn<Err>(width: usize, height: usize, mut f: impl FnMut(Vector<usize, 2>) -> Result<T, Err>) -> Result<Self, Err> {
         let mut data = Vec::with_capacity(width * height);
         for row in 0..height {
             for col in 0..width {
-                data.push(f([col, row].into()))
+                data.push(f([col, row].into())?)
             }
         }
 
-        Self { width, height, data }
+        Ok(Self { width, height, data })
+    }
+
+    pub fn from_fn(width: usize, height: usize, mut f: impl FnMut(Vector<usize, 2>) -> T) -> Self {
+        Self::try_from_fn(width, height, |coords| Ok::<T, ()>(f(coords))).unwrap()
     }
 
     pub fn new_with_value(width: usize, height: usize, value: T) -> Self
@@ -142,6 +146,7 @@ impl<T> Array2D<T> {
         Self::new_from_iterator(width, height, data.into_iter()).unwrap()
     }
 
+    pub fn size(&self) -> Vector<usize, 2> { [self.width(), self.height()].into() }
     pub fn width(&self) -> usize { self.width }
     pub fn height(&self) -> usize { self.height }
 
@@ -338,6 +343,15 @@ impl<T, const N: usize> std::ops::DivAssign<Self> for Vector<T, N> where T: std:
         for index in 0..N {
             self[index] /= rhs.data[index].clone()
         }
+    }
+}
+
+impl<T, const N: usize> std::ops::Rem<Self> for Vector<T, N> where T: std::ops::Rem<Output = T> + Clone {
+    type Output = Self;
+    fn rem(self, rhs: Self) -> Self::Output {
+        Self::new(
+            core::array::from_fn(|index| self.data[index].clone() % rhs.data[index].clone()),
+        )
     }
 }
 
